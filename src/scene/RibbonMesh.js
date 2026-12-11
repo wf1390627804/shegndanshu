@@ -45,7 +45,7 @@ void main() {
   float fadeScatter = 1.0 - smoothstep(0.0, 0.48, u_scatter);
   if (fadeScatter <= 0.001) discard;
 
-  float ribbonFront = smoothstep(0.14, 0.78, u_intro);
+  float ribbonFront = smoothstep(0.08, 0.82, u_intro);
   float reveal = 1.0 - smoothstep(ribbonFront - 0.06, ribbonFront + 0.01, v_progress);
   if (reveal <= 0.001) discard;
 

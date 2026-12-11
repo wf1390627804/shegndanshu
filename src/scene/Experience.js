@@ -6,6 +6,8 @@ import { SparkBurst } from './SparkBurst.js';
 import { ShootingStar } from './ShootingStar.js';
 import { PhotoWall } from './PhotoWall.js';
 import { PhotoFireworks } from './PhotoFireworks.js';
+import { GiftBox } from './GiftBox.js';
+import { TreeGifts } from './TreeGifts.js';
 import { canvasPoint, isLandscapeRotated } from '../ui/MobileLandscape.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -85,6 +87,9 @@ export class Experience {
     this.onSpark = options.onSpark || (() => {});
     this.onCanvasTap = options.onCanvasTap || (() => {});
     this.onIntroStart = options.onIntroStart || (() => {});
+    this.onIntroStageChange = options.onIntroStageChange || (() => {});
+    this.onGiftOpen = options.onGiftOpen || (() => {});
+    this.onTreeGiftOpen = options.onTreeGiftOpen || (() => {});
     this.onFirstFrame = options.onFirstFrame || (() => {});
     this._firstFrameRendered = false;
     this.onIntroReveal = options.onIntroReveal || (() => {});
@@ -100,7 +105,7 @@ export class Experience {
       Math.min(window.innerWidth, window.innerHeight) < 650;
 
     this.quality = 'medium';
-    this.themeId = 'classicEmerald';
+    this.themeId = 'violetNebula';
     this.targetTheme = THEMES[this.themeId];
 
     this.lerpState = {
@@ -127,20 +132,27 @@ export class Experience {
     this.fireworkCountdown = false;
     this.autoRotate = true;
 
-    this.introDuration = 3.6;
+    this.introStage = 'GIFT_IDLE';
+    this.giftOpenDuration = 0.95;
+    this.giftOpenElapsed = 0;
+    this.giftOpenProgress = 0;
+    this.giftDissolveProgress = 0;
+    this.giftBurstDone = false;
+    this.introDuration = 3.9;
     this.introElapsed = 0;
     this.introProgress = 0;
     this.introStarBurstDone = false;
     this.introUiRevealed = false;
     this.introCompleted = false;
 
-    const baseDist = this._defaultDistance();
-    this.yaw = -Math.PI * 0.85;
-    this.pitch = 0.20;
-    this.distance = baseDist * 1.22;
-    this.targetYaw = -Math.PI / 2;
-    this.targetPitch = 0.36;
-    this.targetDistance = baseDist;
+    const giftDist = this._giftDistance();
+    this.yaw = -Math.PI * 0.72;
+    this.pitch = 0.34;
+    this.distance = giftDist * 1.12;
+    this.targetYaw = -Math.PI * 0.54;
+    this.targetPitch = 0.32;
+    this.targetDistance = giftDist;
+    this.cameraTargetY = 1.45;
     this.lastPortrait = this._isPortraitPhone();
 
     this.elapsed = 0;
@@ -189,6 +201,10 @@ export class Experience {
     return this._isPortraitPhone() ? 22.0 : 23.0;
   }
 
+  _giftDistance() {
+    return this._isPortraitPhone() ? 12.6 : 11.4;
+  }
+
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -213,6 +229,8 @@ export class Experience {
 
     this.treeParticles = new TreeParticles(this.targetTheme);
     this.ribbonMesh = new RibbonMesh(this.targetTheme);
+    this.giftBox = new GiftBox(this.targetTheme);
+    this.treeGifts = new TreeGifts();
     this.sparkBurst = new SparkBurst();
     this.shootingStars = [1.5, 4, 6.5].map((delay) => new ShootingStar(delay));
     this.photoWall = new PhotoWall(this.renderer);
@@ -227,6 +245,8 @@ export class Experience {
       this.onPhotoFireworksChange(playing, failed);
     }, undefined, this.playFireworksWithoutPhotos, this.onFireworkSound);
 
+    this.scene.add(this.giftBox.group);
+    this.scene.add(this.treeGifts.group);
     this.scene.add(this.treeParticles.group);
     this.scene.add(this.ribbonMesh.mesh);
     this.scene.add(this.sparkBurst.points);
@@ -289,14 +309,14 @@ export class Experience {
     this.bloomReady = false;
   }
 
-  _makeRenderTarget(w, h, useHalf) {
+  _makeRenderTarget(w, h, useHalf, useDepth = false) {
     return new THREE.WebGLRenderTarget(w, h, {
       type: useHalf ? THREE.HalfFloatType : THREE.UnsignedByteType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       wrapS: THREE.ClampToEdgeWrapping,
       wrapT: THREE.ClampToEdgeWrapping,
-      depthBuffer: false,
+      depthBuffer: useDepth,
       stencilBuffer: false,
     });
   }
@@ -311,7 +331,7 @@ export class Experience {
       this.renderer.capabilities.isWebGL2 &&
       Boolean(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
 
-    this.mainTarget = this._makeRenderTarget(w, h, supportsHalf);
+    this.mainTarget = this._makeRenderTarget(w, h, supportsHalf, true);
     this.bloomA = this._makeRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), supportsHalf);
     this.bloomB = this._makeRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), supportsHalf);
     this.bloomReady = true;
@@ -349,6 +369,7 @@ export class Experience {
     this.themeId = themeId;
     this.targetTheme = THEMES[themeId];
     this.photoWall.setThemeAccent(this.targetTheme.accent);
+    this.giftBox.setThemeColors(this.targetTheme);
     this._emitStatus();
   }
 
@@ -493,30 +514,90 @@ export class Experience {
     this.autoRotate = Boolean(v);
   }
 
+  isGiftInteractive() {
+    return this.introStage === 'GIFT_IDLE';
+  }
+
+  _hitTestGift(clientX, clientY) {
+    if (this.introStage !== 'GIFT_IDLE') return false;
+    this._setPointerNDC(clientX, clientY);
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    return this.giftBox.raycastHit(this._raycaster);
+  }
+
+  _hitTestTreeGift(clientX, clientY) {
+    if (this.introStage !== 'COMPLETE' || this.mode !== 'TREE' || this.photoFireworks.playing) {
+      return -1;
+    }
+    this._setPointerNDC(clientX, clientY);
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    return this.treeGifts.raycastIndex(this._raycaster);
+  }
+
+  openTreeGift(index) {
+    if (this.introStage !== 'COMPLETE' || this.mode !== 'TREE' || this.photoFireworks.playing) {
+      return false;
+    }
+    const info = this.treeGifts.triggerOpen(index);
+    if (!info) return false;
+    this.sparkBurst.trigger(info.worldPos, this.targetTheme.sparkColors);
+    this.treeParticles.triggerPulse(info.worldPos);
+    const projected = info.worldPos.clone().project(this.camera);
+    const screenX = clamp(projected.x * 0.5 + 0.5, 0.08, 0.92);
+    const screenY = clamp(0.5 - projected.y * 0.5, 0.15, 0.95);
+    this.onTreeGiftOpen({ ...info, screenX, screenY });
+    return true;
+  }
+
+  openGift() {
+    if (this.introStage !== 'GIFT_IDLE') return false;
+    this.introStage = 'GIFT_OPENING';
+    this.giftOpenElapsed = 0;
+    this.giftOpenProgress = 0;
+    this.giftDissolveProgress = 0;
+    this.giftBurstDone = false;
+    this.giftBox.setHovered(false);
+    this.canvas.style.cursor = '';
+    this.targetYaw = -Math.PI / 2;
+    this.targetPitch = 0.34;
+    this.targetDistance = this._defaultDistance();
+    this.onGiftOpen();
+    this.onIntroStageChange(this.introStage);
+    return true;
+  }
+
   resetView() {
     this.focusedPhotoId = null;
     this.targetYaw = -Math.PI / 2;
     this.targetPitch = 0.36;
-    this.targetDistance = this._defaultDistance();
+    this.targetDistance = this.introStage === 'GIFT_IDLE' ? this._giftDistance() : this._defaultDistance();
     this.setMode('TREE');
   }
 
   replayIntro() {
     this.focusedPhotoId = null;
     this.setMode('TREE');
+    this.introStage = 'GIFT_IDLE';
+    this.giftOpenElapsed = 0;
+    this.giftOpenProgress = 0;
+    this.giftDissolveProgress = 0;
+    this.giftBurstDone = false;
     this.introElapsed = 0;
     this.introProgress = 0;
     this.introStarBurstDone = false;
     this.introUiRevealed = false;
     this.introCompleted = false;
-    const baseDist = this._defaultDistance();
-    this.yaw = -Math.PI * 0.85;
-    this.pitch = 0.20;
-    this.distance = baseDist * 1.22;
-    this.targetYaw = -Math.PI / 2;
-    this.targetPitch = 0.36;
-    this.targetDistance = baseDist;
+    this.treeGifts.reset();
+    const giftDist = this._giftDistance();
+    this.yaw = -Math.PI * 0.72;
+    this.pitch = 0.34;
+    this.distance = giftDist * 1.12;
+    this.targetYaw = -Math.PI * 0.54;
+    this.targetPitch = 0.32;
+    this.targetDistance = giftDist;
+    this.cameraTargetY = 1.45;
     this.onIntroStart();
+    this.onIntroStageChange(this.introStage);
   }
 
   triggerSparkAtClient(clientX, clientY) {
@@ -673,6 +754,8 @@ export class Experience {
     const prevPhotoVisible = this.photoWall.visible;
     const prevAnyOpacity = this.photoWall.anyOpacityVisible;
     const prevGroupVisible = this.photoWall.group.visible;
+    const prevGiftVisible = this.giftBox.group.visible;
+    const prevTreeGiftsVisible = this.treeGifts.group.visible;
     const pixelScale = (this.renderH * 0.5) / Math.tan((47 * Math.PI) / 360);
 
     try {
@@ -681,6 +764,8 @@ export class Experience {
       this.distance = 25.5;
       this.scatterFactor = 0;
       this.introProgress = 1;
+      this.giftBox.group.visible = false;
+      this.treeGifts.group.visible = false;
       this.photoWall.setVisible(false);
       this.treeParticles.update(0, this.elapsed, pixelScale, 0, 1);
       this.ribbonMesh.update(this.elapsed, 0, this.lerpState.ribbonColor, 1);
@@ -701,6 +786,8 @@ export class Experience {
       this.distance = prevDist;
       this.scatterFactor = prevScatter;
       this.introProgress = prevIntro;
+      this.giftBox.group.visible = prevGiftVisible;
+      this.treeGifts.group.visible = prevTreeGiftsVisible;
       this.photoWall.visible = prevPhotoVisible;
       this.photoWall.anyOpacityVisible = prevAnyOpacity;
       this.photoWall.group.visible = prevGroupVisible;
@@ -793,8 +880,9 @@ export class Experience {
     const cy = Math.cos(this.yaw);
     const sy = Math.sin(this.yaw);
 
-    const targetY = this._isPortraitPhone() ? 5.15 : 4.25;
-    const wide = frameTree && !this.mobile && window.innerWidth > 820
+    const treeY = this._isPortraitPhone() ? 5.15 : 4.25;
+    const targetY = frameTree ? this.cameraTargetY : treeY;
+    const wide = frameTree && !this.mobile && window.innerWidth > 820 && this.introStage !== 'GIFT_IDLE'
       ? clamp((this.camera.aspect - 1.1) / 0.45, 0, 1)
       : 0;
     const distance = this.distance / (1 + 0.12 * wide * (1 - this.scatterFactor));
@@ -834,7 +922,7 @@ export class Experience {
     const portrait = this._isPortraitPhone();
     if (portrait !== this.lastPortrait) {
       this.lastPortrait = portrait;
-      this.targetDistance = this._defaultDistance();
+      this.targetDistance = this.introStage === 'GIFT_IDLE' ? this._giftDistance() : this._defaultDistance();
     }
 
     if (w === this.renderW && h === this.renderH) return;
@@ -858,7 +946,7 @@ export class Experience {
     // 1. 场景主渲染 -> mainTarget
     this.renderer.setRenderTarget(this.mainTarget);
     this.renderer.setClearColor(0x000000, 1);
-    this.renderer.clear(true, false, false);
+    this.renderer.clear(true, true, false);
     this.renderer.render(this.scene, this.camera);
 
     if (this.bloomReady) {
@@ -933,7 +1021,23 @@ export class Experience {
     };
 
     this._onPointerMove = (e) => {
-      if (!this.dragging.has(e.pointerId)) return;
+      if (!this.dragging.has(e.pointerId)) {
+        if (e.pointerType !== 'touch') {
+          if (this.introStage === 'GIFT_IDLE') {
+            const hit = this._hitTestGift(e.clientX, e.clientY);
+            this.giftBox.setHovered(hit);
+            this.canvas.style.cursor = hit ? 'pointer' : '';
+          } else if (this.introStage === 'COMPLETE' && this.mode === 'TREE' && !this.photoFireworks.playing) {
+            const idx = this._hitTestTreeGift(e.clientX, e.clientY);
+            this.treeGifts.setHoveredIndex(idx);
+            this.canvas.style.cursor = idx >= 0 ? 'pointer' : '';
+          } else {
+            this.treeGifts.setHoveredIndex(-1);
+            if (this.canvas.style.cursor === 'pointer') this.canvas.style.cursor = '';
+          }
+        }
+        return;
+      }
       const prev = this.dragging.get(e.pointerId);
       const dx = e.clientX - prev[0];
       const dy = e.clientY - prev[1];
@@ -964,7 +1068,22 @@ export class Experience {
       if (this.dragging.size === 1 && meta && !meta.moved && performance.now() - meta.t < 320) {
         if (e.type === 'pointerup') this.onCanvasTap();
         let handled = false;
-        if (
+        if (this.introStage === 'GIFT_IDLE') {
+          if (this._hitTestGift(e.clientX, e.clientY)) {
+            handled = this.openGift();
+          } else {
+            this.giftBox.wiggleTimer = 0.6;
+          }
+        } else if (
+          this.introStage === 'COMPLETE' &&
+          this.mode === 'TREE' &&
+          !this.photoFireworks.playing
+        ) {
+          const giftIdx = this._hitTestTreeGift(e.clientX, e.clientY);
+          if (giftIdx >= 0) {
+            handled = this.openTreeGift(giftIdx);
+          }
+        } else if (
           this.photoWall.shouldRender() &&
           (this.mode === 'SCATTER' || this.mode === 'FOCUS') &&
           this.introProgress >= 0.72
@@ -1010,10 +1129,26 @@ export class Experience {
       this.elapsed += dt;
       if (this.elapsed >= this.photoReleaseAt) this.exitFocus();
 
-      // 开场生长动画推进
-      if (this.introProgress < 1) {
+      // 开场阶段推进：礼盒待拆 -> 盒盖掀开 -> 树从盒内生长 -> 贺卡待开
+      if (this.introStage === 'GIFT_OPENING') {
+        this.giftOpenElapsed += dt;
+        this.giftOpenProgress = Math.min(1, this.giftOpenElapsed / this.giftOpenDuration);
+        if (!this.giftBurstDone && this.giftOpenProgress >= 0.30) {
+          this.giftBurstDone = true;
+          this.sparkBurst.trigger(this._tmpVec.set(0, 1.95, 0), this.targetTheme.sparkColors);
+        }
+        if (this.giftOpenProgress >= 0.58) {
+          this.introStage = 'TREE_GROWING';
+          this.onIntroStageChange(this.introStage);
+        }
+      } else if (this.introStage === 'TREE_GROWING') {
+        if (this.giftOpenProgress < 1) {
+          this.giftOpenElapsed += dt;
+          this.giftOpenProgress = Math.min(1, this.giftOpenElapsed / this.giftOpenDuration);
+        }
         this.introElapsed += dt;
         this.introProgress = Math.min(1, this.introElapsed / this.introDuration);
+        this.giftDissolveProgress = THREE.MathUtils.smoothstep(this.introProgress, 0.28, 0.78);
 
         if (!this.introStarBurstDone && this.introProgress >= 0.74) {
           this.introStarBurstDone = true;
@@ -1026,16 +1161,20 @@ export class Experience {
         }
         if (this.introProgress >= 1 && !this.introCompleted) {
           this.introCompleted = true;
+          this.introStage = 'COMPLETE';
+          this.onIntroStageChange(this.introStage);
           this.onIntroComplete();
         }
       }
 
       if (!this.dragging.size && !this._handDetected && this.autoRotate && this.mode !== 'FOCUS' && !this.hoveredPhotoId) {
-        const rotSpeed = this.mode === 'SCATTER' ? 0.045 : 0.08;
+        const rotSpeed = this.introStage === 'GIFT_IDLE' ? 0.14 : (this.mode === 'SCATTER' ? 0.045 : 0.08);
         this.targetYaw += dt * rotSpeed;
       }
 
-      const camDamp = 1 - Math.exp(-dt * (this.introProgress < 0.9 ? 3.2 : 11.0));
+      const desiredTargetY = this.introStage === 'GIFT_IDLE' ? 1.45 : (this._isPortraitPhone() ? 5.15 : 4.25);
+      const camDamp = 1 - Math.exp(-dt * (this.introStage !== 'COMPLETE' && this.introProgress < 0.9 ? 3.2 : 11.0));
+      this.cameraTargetY += (desiredTargetY - this.cameraTargetY) * camDamp;
       this.yaw += (this.targetYaw - this.yaw) * camDamp;
       this.pitch += (this.targetPitch - this.pitch) * camDamp;
       this.distance += (this.targetDistance - this.distance) * camDamp;
@@ -1055,6 +1194,17 @@ export class Experience {
 
       const pixelScale = (this.renderH * 0.5) / Math.tan((47 * Math.PI) / 360);
       this.compositeMat.uniforms.u_time.value = this.elapsed;
+      this.giftBox.update(dt, this.elapsed, pixelScale, {
+        stage: this.introStage,
+        openProgress: this.giftOpenProgress,
+        dissolveProgress: this.giftDissolveProgress,
+      });
+      const baseGiftsActive =
+        this.introStage === 'COMPLETE' &&
+        this.mode === 'TREE' &&
+        !this.photoFireworks.playing &&
+        !this.fireworkCountdown;
+      this.treeGifts.update(dt, this.elapsed, baseGiftsActive);
       this._updateTree(dt, pixelScale);
       this.sparkBurst.update(dt, pixelScale);
       for (const star of this.shootingStars) {
@@ -1110,6 +1260,8 @@ export class Experience {
     this.quadMesh.geometry.dispose();
     this.treeParticles.dispose();
     this.ribbonMesh.dispose();
+    this.giftBox.dispose();
+    this.treeGifts.dispose();
     this.sparkBurst.dispose();
     for (const star of this.shootingStars) star.dispose();
     this.photoWall.dispose();

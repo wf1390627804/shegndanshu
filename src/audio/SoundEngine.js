@@ -446,7 +446,7 @@ export class SoundEngine {
     return false;
   }
 
-  // 合成音效：共 5 种（flip / explode / gather / theme / firework 兜底）
+  // 合成音效：flip / giftOpen / explode / gather / theme / firework 兜底
   playSfx(type) {
     if (!this.enabled || this.suspendedByPage) return;
     const ctx = this.ctx;
@@ -455,6 +455,10 @@ export class SoundEngine {
     if (type === 'flip') {
       this.playBellNote(1046.5, 0.24, 0.12, 0, this.sfxGain);
       this.playBellNote(1318.5, 0.30, 0.12, 0.07, this.sfxGain);
+    } else if (type === 'giftOpen') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, idx) => {
+        this.playBellNote(f, 0.48, 0.13, idx * 0.05, this.sfxGain);
+      });
     } else if (type === 'explode') {
       [659.3, 783.99, 1046.5, 1318.5, 2093].forEach((f, idx) => {
         this.playBellNote(f, 0.42, 0.12, idx * 0.055, this.sfxGain);

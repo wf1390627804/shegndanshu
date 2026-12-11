@@ -23,7 +23,7 @@
   <h1
     id="greeting"
     class="greeting"
-    title="点击编辑祝福语（Enter 确认）"
+    title="点击编辑祝福语（Enter 确认，Shift+Enter 换行）"
     aria-label="圣诞祝福语，点击可修改"
   >Merry Christmas</h1>
 
@@ -58,7 +58,8 @@
       <span>照片</span>
       <span id="photo-badge" class="photo-badge hidden">0</span>
     </button>
-    <button id="btn-blessing" class="tool-btn" title="编辑开场结束后的祝福文字" aria-label="编辑祝福文字">祝福</button>
+    <button id="btn-blessing" class="tool-btn" title="编辑贺卡祝福文字" aria-label="编辑祝福文字">祝福</button>
+    <button id="btn-toolbar-card" class="tool-btn hidden" type="button" title="打开或收起冬日贺卡" aria-label="打开或收起冬日贺卡">贺卡</button>
     <a id="make-own-tree" class="tool-btn hidden">制作我的圣诞树</a>
 
     <button id="btn-reset" class="tool-btn" title="重置视角 (R)" aria-label="重置相机视角">重置</button>
@@ -89,10 +90,145 @@
     </svg>
   </button>
 
-  <div id="intro-poetry" class="intro-poetry hidden" aria-hidden="true">
-    <div id="poetry-letter" class="poetry-letter" title="点击编辑祝福文字">
-      <div id="poetry-to" class="poetry-to"></div>
-      <div id="poetry-lines" class="poetry-lines"></div>
+  <button id="gift-prompt" class="gift-prompt" type="button" aria-label="点击礼物盒拆开圣诞礼物">
+    <span class="gift-prompt-spark" aria-hidden="true">✦</span>
+    <span>点击礼物盒，拆开冬日惊喜</span>
+    <span class="gift-prompt-sub">开启星河音乐与圣诞树</span>
+  </button>
+
+  <button id="btn-card-toggle" class="card-reopen-btn hidden" type="button" aria-label="打开冬日贺卡">
+    <span class="card-reopen-dot" aria-hidden="true"></span>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <path d="m3 7 9 6 9-6"/>
+    </svg>
+    <span id="btn-card-toggle-label">打开贺卡</span>
+  </button>
+
+  <div id="intro-poetry" class="intro-poetry is-docked hidden" aria-hidden="true">
+    <div id="card-backdrop" class="card-backdrop" aria-hidden="true"></div>
+    <div id="greeting-card" class="greeting-card">
+      <!-- 静置在圣诞树旁的精致艺术贺卡封面 -->
+      <button id="card-cover" class="card-face card-cover-face" type="button" aria-label="点击打开圣诞树旁的冬日贺卡">
+        <div class="card-paper-grain" aria-hidden="true"></div>
+        <div class="card-gold-border" aria-hidden="true"></div>
+
+        <!-- 拱门烫金冬夜插画窗 -->
+        <div class="card-cover-art" aria-hidden="true">
+          <svg class="card-art-svg" viewBox="0 0 220 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cardSkyGrad" x1="110" y1="10" x2="110" y2="178" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1f1438"/>
+                <stop offset="46%" stop-color="#4e2e6b"/>
+                <stop offset="78%" stop-color="#b97b84"/>
+                <stop offset="100%" stop-color="#f3cda0"/>
+              </linearGradient>
+              <radialGradient id="cardMoonGlow" cx="0.5" cy="0.34" r="0.52">
+                <stop offset="0%" stop-color="#fff4d2" stop-opacity="0.72"/>
+                <stop offset="55%" stop-color="#f3c98b" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#f3c98b" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="cardFoilGrad" x1="20" y1="8" x2="200" y2="184" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#e5be73"/>
+                <stop offset="50%" stop-color="#fff0c4"/>
+                <stop offset="100%" stop-color="#b88438"/>
+              </linearGradient>
+              <clipPath id="cardArchClip">
+                <path d="M22 178V96C22 47.4 61.4 8 110 8C158.6 8 198 47.4 198 96V178H22Z"/>
+              </clipPath>
+            </defs>
+
+            <!-- 拱门暮冬星夜 -->
+            <g clip-path="url(#cardArchClip)">
+              <rect x="20" y="6" width="180" height="174" fill="url(#cardSkyGrad)"/>
+              <rect x="20" y="6" width="180" height="174" fill="url(#cardMoonGlow)"/>
+
+              <!-- 柔光极光丝带 -->
+              <path d="M12 108C48 82 92 120 134 94C162 76 184 82 210 64" stroke="#f7dfba" stroke-width="1.2" stroke-opacity="0.42"/>
+              <path d="M14 122C56 98 102 128 148 102C172 88 190 92 212 78" stroke="#e4baff" stroke-width="1" stroke-opacity="0.35"/>
+
+              <!-- 金箔弯月与挂星 -->
+              <path d="M119 41C110.5 41 103.8 47.7 103.8 56.2C103.8 64.7 110.5 71.4 119 71.4C112.9 72.7 106.2 70.6 101.8 65.5C95.8 58.6 96.5 48.1 103.4 42.1C108 38.1 114.2 37.3 119 41Z" fill="url(#cardFoilGrad)"/>
+              <line x1="68" y1="8" x2="68" y2="54" stroke="#f3d69b" stroke-width="0.7" stroke-opacity="0.65"/>
+              <path d="M68 48L69.9 53.1L75 55L69.9 56.9L68 62L66.1 56.9L61 55L66.1 53.1L68 48Z" fill="#fff1c7"/>
+              <line x1="154" y1="8" x2="154" y2="45" stroke="#f3d69b" stroke-width="0.7" stroke-opacity="0.6"/>
+              <path d="M154 40L155.4 43.6L159 45L155.4 46.4L154 50L152.6 46.4L149 45L152.6 43.6L154 40Z" fill="#fff1c7"/>
+
+              <!-- 漫天星点与雪粒 -->
+              <circle cx="48" cy="76" r="1.4" fill="#fff4d6" opacity="0.85"/>
+              <circle cx="88" cy="34" r="1.2" fill="#fff4d6" opacity="0.8"/>
+              <circle cx="136" cy="28" r="1.5" fill="#fff4d6" opacity="0.9"/>
+              <circle cx="168" cy="72" r="1.3" fill="#fff4d6" opacity="0.75"/>
+              <circle cx="138" cy="84" r="1.1" fill="#fff4d6" opacity="0.8"/>
+              <circle cx="56" cy="108" r="1.1" fill="#fff4d6" opacity="0.7"/>
+              <circle cx="176" cy="104" r="1.4" fill="#fff4d6" opacity="0.75"/>
+
+              <!-- 远景雪丘与烫金剪影松林 -->
+              <path d="M18 164Q72 142 126 158T204 152V182H18Z" fill="#2e1b44" opacity="0.78"/>
+              <path d="M18 171Q86 154 148 168T204 164V182H18Z" fill="#1e1131"/>
+
+              <!-- 中央金色线描圣诞树 -->
+              <path d="M110 88L95 118H103L89 144H99L84 170H136L121 144H131L117 118H125L110 88Z" fill="#24133a" stroke="url(#cardFoilGrad)" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M110 80L111.7 84.3L116 86L111.7 87.7L110 92L108.3 87.7L104 86L108.3 84.3L110 80Z" fill="#fff1c7"/>
+              <path d="M98 118Q110 124 122 118M92 142Q110 150 128 142M88 164Q110 172 132 164" stroke="#f5d799" stroke-width="0.9" stroke-opacity="0.75" fill="none"/>
+
+              <!-- 两侧陪伴小松树 -->
+              <path d="M62 124L52 146H58L48 168H76L66 146H72L62 124Z" fill="#2b1845" stroke="#d8ad64" stroke-width="0.9" stroke-opacity="0.75"/>
+              <path d="M158 128L149 148H154L145 168H171L162 148H167L158 128Z" fill="#2b1845" stroke="#d8ad64" stroke-width="0.9" stroke-opacity="0.75"/>
+            </g>
+
+            <!-- 烫金拱门双层框线 -->
+            <path d="M22 178V96C22 47.4 61.4 8 110 8C158.6 8 198 47.4 198 96V178H22Z" stroke="url(#cardFoilGrad)" stroke-width="1.6"/>
+            <path d="M27 174V96C27 50.2 64.2 13 110 13C155.8 13 193 50.2 193 96V174" stroke="#d9ae61" stroke-width="0.7" stroke-opacity="0.65" stroke-dasharray="2.5 2.5"/>
+
+            <!-- 底部复古冬青松枝与浆果点缀 -->
+            <g stroke-linecap="round" stroke-linejoin="round">
+              <path d="M64 178C76 172 88 172 99 178" stroke="#4f745f" stroke-width="2.2"/>
+              <path d="M74 174L68 166M83 173L81 165M91 174L94 167" stroke="#5e876f" stroke-width="1.4"/>
+              <path d="M156 178C144 172 132 172 121 178" stroke="#4f745f" stroke-width="2.2"/>
+              <path d="M146 174L152 166M137 173L139 165M129 174L126 167" stroke="#5e876f" stroke-width="1.4"/>
+              <circle cx="105" cy="177" r="2.7" fill="#a83454"/>
+              <circle cx="110" cy="174.5" r="3" fill="#c24064"/>
+              <circle cx="115" cy="177" r="2.7" fill="#a83454"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="card-cover-caption">
+          <div class="card-cover-kicker">MERRY CHRISTMAS</div>
+          <div id="card-cover-to" class="card-cover-to">TO: 亲爱的你</div>
+          <div class="card-cover-cta">
+            <span class="card-cover-seal-mini" aria-hidden="true">✦</span>
+            <span>轻点拆阅贺卡</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- 点击翻开后的象牙白棉纸手写祝福内页 -->
+      <div class="card-face card-inside-face" role="dialog" aria-modal="false" aria-label="冬日祝福贺卡内容">
+        <div class="card-paper-grain" aria-hidden="true"></div>
+        <div class="card-gold-border" aria-hidden="true"></div>
+        <div class="card-inside-header">
+          <span class="card-inside-tag">✦ WINTER LETTER · 星暮冬日贺卡</span>
+          <button id="btn-card-close" class="card-close-x" type="button" title="合上放回树旁" aria-label="合上贺卡放回树旁">×</button>
+        </div>
+
+        <div id="poetry-letter" class="poetry-letter" title="打字时点击可立刻显示全文">
+          <div id="poetry-to" class="poetry-to"></div>
+          <div id="poetry-lines" class="poetry-lines"></div>
+          <div id="poetry-sender" class="poetry-sender hidden"></div>
+        </div>
+
+        <div class="card-inside-footer">
+          <button id="btn-card-firework" class="card-btn card-btn-primary" type="button" title="在夜空放一场祝福烟花">
+            <span>✦ 点亮祝福烟花</span>
+          </button>
+          <div class="card-inside-footer-right">
+            <button id="btn-card-edit" class="card-btn" type="button" title="修改贺卡祝福语与署名">编辑祝福</button>
+            <button id="btn-card-putback" class="card-btn" type="button" title="合上放回圣诞树旁">放回树旁</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -215,6 +351,8 @@
   <div class="brand-mark" aria-hidden="true">✧ Galaxy Christmas Tree ✧</div>
 
   <canvas id="blessing-finale" class="blessing-finale" role="img" hidden></canvas>
+  <canvas id="gift-fireworks-canvas" class="gift-fireworks-canvas" aria-hidden="true" hidden></canvas>
+  <div id="gift-wish-layer" class="gift-wish-layer" aria-live="polite"></div>
 
   <div id="webgl-error" class="error-overlay hidden">
     <strong id="webgl-error-title">无法启动 3D 星河场景</strong>

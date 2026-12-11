@@ -193,38 +193,45 @@ void main() {
     }
   }
 
-  // 2. 开场自底向上螺旋生长动画
+  // 2. 开场从礼物盒内螺旋涌出生长动画
   float introFade = 1.0;
   float introLead = 0.0;
   float introScale = 1.0;
 
   if (u_intro < 0.999) {
     if (kind == 4 || kind == 5 || kind == 12) {
-      introFade = smoothstep(0.0, 0.22, u_intro);
-    } else if (kind == 0 || kind == 6 || kind == 7 || kind == 13 || kind == 14) {
-      float floorP = smoothstep(0.0, 0.38, u_intro);
+      // 星空与雪花在待拆礼盒阶段即柔和伴随，开盒后进一步提亮
+      introFade = mix(0.68, 1.0, smoothstep(0.0, 0.35, u_intro));
+    } else if (kind == 6) {
+      // 底座星核在礼盒下方保留微弱呼吸托光
+      introFade = mix(0.32, 1.0, smoothstep(0.0, 0.35, u_intro));
+      introScale = mix(0.75, 1.0, smoothstep(0.0, 0.35, u_intro));
+    } else if (kind == 0 || kind == 7 || kind == 13 || kind == 14) {
+      float floorP = smoothstep(0.02, 0.46, u_intro);
       if (floorP <= 0.001) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = 0.0;
         return;
       }
-      pTree.xz = rot2(pTree.xz * mix(0.06, 1.0, floorP), (1.0 - floorP) * 2.1);
+      pTree.xz = rot2(pTree.xz * mix(0.05, 1.0, floorP), (1.0 - floorP) * 2.5);
       introFade = floorP;
-      introScale = mix(0.45, 1.0, floorP);
+      introScale = mix(0.42, 1.0, floorP);
     } else {
       float h = clamp((position.y - 0.5) / 9.2, 0.0, 1.0);
-      float front = smoothstep(0.14, 0.78, u_intro);
-      float appear = smoothstep(h - 0.07, h + 0.06, front * 1.07);
+      float front = smoothstep(0.04, 0.82, u_intro);
+      float appear = smoothstep(h - 0.09, h + 0.07, front * 1.09);
       if (appear <= 0.001) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = 0.0;
         return;
       }
-      pTree.xz = rot2(pTree.xz * mix(1.42, 1.0, appear), (1.0 - appear) * 1.9);
-      pTree.y -= (1.0 - appear) * 0.35;
+      float grow = smoothstep(0.0, 1.0, appear);
+      vec3 boxOrigin = vec3(pTree.x * 0.14, 1.38 + h * 0.42, pTree.z * 0.14);
+      pTree = mix(boxOrigin, pTree, grow);
+      pTree.xz = rot2(pTree.xz, (1.0 - grow) * 4.2);
       introFade = appear;
-      introScale = mix(0.35, 1.0, appear);
-      introLead = sin(appear * 3.14159265) * 1.35 * (1.0 - smoothstep(0.76, 0.92, u_intro));
+      introScale = mix(0.28, 1.0, appear);
+      introLead = sin(appear * 3.14159265) * 1.65 * (1.0 - smoothstep(0.78, 0.94, u_intro));
     }
   }
 
@@ -613,7 +620,7 @@ void main() {
   float wrapFade = smoothstep(-2.3, 0.4, p.y)
     * (1.0 - smoothstep(18.5, 21.3, p.y))
     * smoothstep(3.5, 7.5, clip.w);
-  float introFade = smoothstep(0.18, 0.55, u_intro);
+  float introFade = mix(0.62, 1.0, smoothstep(0.0, 0.45, u_intro));
   v_alpha = wrapFade * introFade * (1.0 - smoothstep(12.5, 14.0, abs(p.x)));
   v_rot = aPhase + u_time * aSpin;
   v_phase = aPhase;

@@ -6,6 +6,7 @@ import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
+import { GiftFireworkShow } from './ui/GiftFireworkShow.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
@@ -79,6 +80,11 @@ async function start() {
   );
 
   const photoStore = sharedTree ? null : new PhotoStore();
+  const giftFireworks = new GiftFireworkShow(
+    document.getElementById('gift-fireworks-canvas'),
+    document.getElementById('gift-wish-layer'),
+    (type, detail) => sound.playFireworkEvent(type, detail)
+  );
 
   const experience = new Experience(canvas, {
     onStatus: (info) => controls?.updateStatus(info),
@@ -93,12 +99,29 @@ async function start() {
     },
     onIntroStart: () => {
       document.body.classList.add('intro-pending');
+      giftFireworks.cancel();
       controls?.cancelIntroPoetry();
+      controls?.syncIntroStage(experience.introStage);
       syncPlayback();
+    },
+    onIntroStageChange: (stage) => {
+      controls?.syncIntroStage(stage);
+      syncPlayback();
+    },
+    onGiftOpen: () => {
+      if (sound.ctx?.state === 'running') {
+        sound.playSfx('giftOpen');
+      } else {
+        sound.unlock({ fromGesture: true }).then(() => sound.playSfx('giftOpen'));
+      }
+    },
+    onTreeGiftOpen: (info) => {
+      sound.unlock({ fromGesture: true });
+      giftFireworks.launch(info);
     },
     onIntroReveal: () => document.body.classList.remove('intro-pending'),
     onIntroComplete: () => {
-      controls?.playIntroPoetry();
+      controls?.showClosedCard();
       syncPlayback();
       handController.schedulePreload();
     },
@@ -151,6 +174,7 @@ async function start() {
     photoStore,
     sharedTree,
     sound,
+    giftFireworks,
     onOpeningPlaybackChange: syncPlayback,
   });
 

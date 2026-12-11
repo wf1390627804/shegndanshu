@@ -85,113 +85,165 @@ test('the show without photos mixes single and consecutive bursts half a second 
   }
 });
 
-function mockOpening(t) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const element = () => ({
+function mockElement() {
+  const classes = new Set(['hidden']);
+  let html = '';
+  return {
     children: [],
     textContent: '',
-    classList: { add: t.mock.fn(), remove() {}, toggle() {}, contains: () => true },
+    get innerHTML() { return html; },
+    set innerHTML(v) {
+      html = String(v);
+      if (html === '') this.children = [];
+    },
+    attributes: {},
+    classList: {
+      add: tMockFn((...names) => names.forEach((n) => classes.add(n))),
+      remove: tMockFn((...names) => names.forEach((n) => classes.delete(n))),
+      toggle: tMockFn((name, force) => {
+        if (force === undefined) {
+          if (classes.has(name)) classes.delete(name);
+          else classes.add(name);
+          return classes.has(name);
+        }
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return Boolean(force);
+      }),
+      contains: (name) => classes.has(name),
+    },
+    setAttribute(k, v) { this.attributes[k] = v; },
     appendChild(child) { this.children.push(child); },
     remove() {},
-  });
-  globalThis.document = { createElement: element };
+  };
+}
+
+let tMockFn;
+
+function mockOpening(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  tMockFn = (...args) => t.mock.fn(...args);
+  globalThis.document = { createElement: () => mockElement() };
   globalThis.localStorage = { getItem: () => null };
-  globalThis.requestAnimationFrame = () => {};
+  globalThis.requestAnimationFrame = (cb) => { if (typeof cb === 'function') cb(); return 1; };
   t.after(() => {
     delete globalThis.document;
     delete globalThis.localStorage;
     delete globalThis.requestAnimationFrame;
   });
 
-  return Object.assign(Object.create(Controls.prototype), {
-    blessing: { to: '雪', lines: ['祝福', ''] },
-    blessingModal: element(),
-    introPoetry: element(),
-    poetryToEl: element(),
-    poetryLinesEl: element(),
+  const controls = Object.assign(Object.create(Controls.prototype), {
+    blessing: { to: '雪', lines: ['祝福', ''], sender: '星河' },
+    blessingModal: mockElement(),
+    introPoetry: mockElement(),
+    greetingCard: mockElement(),
+    cardCoverTo: mockElement(),
+    poetryToEl: mockElement(),
+    poetryLinesEl: mockElement(),
+    poetrySenderEl: mockElement(),
+    btnCardToggle: mockElement(),
+    btnCardToggleLabel: mockElement(),
+    btnToolbarCard: mockElement(),
+    giftPrompt: mockElement(),
+    cardState: 'hidden',
+    cardOpenedOnce: false,
+    typingFinished: true,
     poetryRunId: 0,
     poetryTimers: [],
+    sound: { playSfx: t.mock.fn() },
     experience: {
-      mode: 'TREE', photoFireworks: { playing: false }, cancelCountdown() {},
+      mode: 'TREE',
+      introCompleted: true,
+      introStage: 'COMPLETE',
+      photoFireworks: { playing: false },
+      cancelCountdown() {},
+      setMode(mode) { this.mode = mode; },
       photoWall: { items: [] },
-      startCountdown: t.mock.fn(), startPhotoFireworks: t.mock.fn(),
+      startCountdown: t.mock.fn(),
+      startPhotoFireworks: t.mock.fn(),
     },
     finale: { cancel() {}, play: t.mock.fn() },
+    syncModeUI() {},
+    startFireworks: t.mock.fn(),
     _preloadBlessingFonts: async () => true,
     _waitForBlessingFonts: async () => true,
   });
+  return controls;
 }
 
-test('fades the blessing for three seconds after the last character before starting fireworks', async (t) => {
+test('shows a closed greeting card first and does not expose blessing lines or auto-fade until clicked', async (t) => {
   const controls = mockOpening(t);
-  await controls.playIntroPoetry();
+  controls.showClosedCard();
+
+  assert.equal(controls.cardState, 'closed');
+  assert.equal(controls.introPoetry.classList.contains('hidden'), false);
+  assert.equal(controls.greetingCard.classList.contains('is-open'), false);
+  assert.equal(controls.cardCoverTo.textContent, '雪');
+  assert.equal(controls.poetryLinesEl.children.length, 0);
+
+  t.mock.timers.tick(10000);
+  assert.equal(controls.cardState, 'closed');
+  assert.equal(controls.finale.play.mock.callCount(), 0);
+});
+
+test('opening the greeting card plays flip sound, types blessing and sender, and stays open until closed', async (t) => {
+  const controls = mockOpening(t);
+  controls.showClosedCard();
+  await controls.openGreetingCard();
+
+  assert.equal(controls.cardState, 'open');
+  assert.equal(controls.cardOpenedOnce, true);
+  assert.equal(controls.greetingCard.classList.contains('is-open'), true);
+  assert.equal(controls.sound.playSfx.mock.calls[0].arguments[0], 'flip');
 
   const line = controls.poetryLinesEl.children[0];
-  const startedFading = () => controls.introPoetry.classList.add.mock.calls
-    .some((call) => call.arguments[0] === 'is-fading');
-  t.mock.timers.tick(313);
+  t.mock.timers.tick(470);
   assert.equal(line.textContent, '祝');
-  assert.equal(startedFading(), false);
-  t.mock.timers.tick(1);
+  t.mock.timers.tick(35);
   assert.equal(line.textContent, '祝福');
-  assert.equal(startedFading(), true);
-  t.mock.timers.tick(2999);
+  t.mock.timers.tick(80);
+  assert.equal(controls.poetrySenderEl.textContent, 'From: 星河');
+  assert.equal(controls.typingFinished, true);
+
+  // Stays open instead of auto-fading
+  t.mock.timers.tick(6000);
+  assert.equal(controls.cardState, 'open');
   assert.equal(controls.finale.play.mock.callCount(), 0);
-  t.mock.timers.tick(1);
+
+  // Closing docks the card right back beside the tree instead of hiding it completely
+  controls.closeGreetingCard();
+  assert.equal(controls.cardState, 'closed');
+  assert.equal(controls.greetingCard.classList.contains('is-open'), false);
+  assert.equal(controls.introPoetry.classList.contains('is-docked'), true);
+  assert.equal(controls.introPoetry.classList.contains('is-open-stage'), false);
+  assert.equal(controls.introPoetry.classList.contains('hidden'), false);
+});
+
+test('clicking inside the open card during typing finishes typing immediately', async (t) => {
+  const controls = mockOpening(t);
+  await controls.openGreetingCard();
+
+  assert.equal(controls.typingFinished, false);
+  controls._finishCardTypingImmediately();
+  assert.equal(controls.typingFinished, true);
+  assert.equal(controls.poetryToEl.textContent, '雪');
+  assert.equal(controls.poetryLinesEl.children[0].textContent, '祝福');
+  assert.equal(controls.poetrySenderEl.textContent, 'From: 星河');
+});
+
+test('triggerCardFireworks hides the card and plays blessing finale or photo fireworks on demand', async (t) => {
+  const controls = mockOpening(t);
+  await controls.openGreetingCard();
+  controls.triggerCardFireworks();
+
+  assert.equal(controls.cardState, 'hidden');
+  assert.equal(controls.startFireworks.mock.callCount(), 1);
+
+  controls.experience.photoWall.items.push({ dataUrl: 'uploaded-photo' });
+  await controls.openGreetingCard();
+  controls.triggerCardFireworks();
   assert.equal(controls.finale.play.mock.callCount(), 1);
   const completeOpening = controls.finale.play.mock.calls[0].arguments[1];
-  assert.equal(controls.experience.startPhotoFireworks.mock.callCount(), 0);
   completeOpening();
   assert.equal(controls.experience.startPhotoFireworks.mock.callCount(), 1);
-  assert.equal(controls.experience.startCountdown.mock.callCount(), 0);
-});
-
-test('keeps the default opening blessing and skips automatic fireworks on an empty first visit', async (t) => {
-  const controls = mockOpening(t);
-  controls.blessing = controls._loadBlessing();
-  const playback = [];
-  controls.onOpeningPlaybackChange = () => playback.push(controls.openingPlaying);
-  await controls.playIntroPoetry();
-  t.mock.timers.tick(3000);
-  assert.ok(controls.poetryLinesEl.children[0].textContent.length > 0);
-  t.mock.timers.tick(3000);
-  await Promise.resolve();
-  assert.equal(controls.finale.play.mock.callCount(), 0);
-  assert.deepEqual(playback, [true, false]);
-});
-
-test('cancelling the opening stops its playback and pending fireworks', async (t) => {
-  const controls = mockOpening(t);
-  const playback = [];
-  controls.onOpeningPlaybackChange = () => playback.push(controls.openingPlaying);
-  await controls.playIntroPoetry();
-  controls.cancelIntroPoetry();
-  t.mock.timers.tick(5000);
-  assert.deepEqual(playback, [true, false]);
-  assert.equal(controls.finale.play.mock.callCount(), 0);
-});
-
-test('automatic fireworks still play with a saved signer, firework text, or uploaded photo', async (t) => {
-  const controls = mockOpening(t);
-  const playOpening = async () => {
-    await controls.playIntroPoetry();
-    t.mock.timers.tick(3000);
-    t.mock.timers.tick(3000);
-  };
-  for (const field of ['sender', 'fireworkText']) {
-    controls.blessing = { ...controls._loadBlessing(), [field]: '小雪' };
-    controls.finale.play.mock.resetCalls();
-    await playOpening();
-    assert.equal(controls.finale.play.mock.callCount(), 1);
-  }
-  controls.blessing = controls._loadBlessing();
-  controls.finale.play.mock.resetCalls();
-  let finishLoading;
-  controls.storedPhotosReady = new Promise(resolve => { finishLoading = resolve; });
-  await playOpening();
-  assert.equal(controls.finale.play.mock.callCount(), 0);
-  controls.experience.photoWall.items.push({ dataUrl: 'uploaded-photo' });
-  finishLoading();
-  await Promise.resolve();
-  assert.equal(controls.finale.play.mock.callCount(), 1);
 });

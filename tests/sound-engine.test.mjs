@@ -220,6 +220,10 @@ test('SoundEngine defaults to enabled on load and unified toggle controls both m
   engine.playSfx('theme');
   assert.equal(log.oscillators.length - countBeforeTheme, 8);
 
+  const countBeforeGift = log.oscillators.length;
+  engine.playSfx('giftOpen');
+  assert.equal(log.oscillators.length - countBeforeGift, 12);
+
   // Unified toggle off mutes BOTH background music and all SFX
   const afterMute = await engine.toggle();
   assert.equal(afterMute, false);
@@ -227,7 +231,7 @@ test('SoundEngine defaults to enabled on load and unified toggle controls both m
   assert.equal(engine.isPlaying, false);
 
   const countMuted = log.oscillators.length;
-  for (const type of ['flip', 'explode', 'gather', 'theme', 'firework']) {
+  for (const type of ['flip', 'giftOpen', 'explode', 'gather', 'theme', 'firework']) {
     engine.playSfx(type);
   }
   engine.playSpark();

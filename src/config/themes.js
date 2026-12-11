@@ -88,34 +88,35 @@ export const THEMES = {
   },
   violetNebula: {
     id: 'violetNebula',
-    name: '紫罗兰星云',
-    swatch: 'linear-gradient(135deg, #c9a0ff 0%, #ff7ec9 100%)',
-    accent: '#dbb6ff',
-    accentSoft: 'rgba(219, 182, 255, 0.24)',
+    name: '星暮紫金',
+    swatch: 'linear-gradient(135deg, #c692ff 0%, #f4d38c 100%)',
+    accent: '#dfc2ff',
+    accentSoft: 'rgba(198, 146, 255, 0.25)',
+    gold: '#f4d38c',
     palette: [
-      [1.92, 1.42, 2.75], // 0: 梦幻紫罗兰
-      [2.32, 1.15, 2.38], // 1: 霓虹洋红
-      [3.12, 2.76, 3.45], // 2: 月光淡紫
-      [1.18, 0.72, 2.05], // 3: 深空靛紫
-      [2.65, 2.35, 3.95], // 4: 银河紫钻
+      [2.24, 1.56, 3.10], // 0: 梦幻丁香紫（树冠与光环）
+      [1.82, 1.06, 2.82], // 1: 紫罗兰主色调
+      [3.18, 2.86, 3.42], // 2: 月光银白淡紫（高光细丝）
+      [1.06, 0.60, 2.12], // 3: 深空暮靛紫（树芯景深）
+      [3.42, 2.52, 1.72], // 4: 香槟金星芒与彩球点缀
     ],
-    starBody: [2.85, 2.05, 3.65],
-    starCore: [9.4, 8.8, 10.2],
-    skyBase: [0.006, 0.004, 0.011],
-    skyGlow: [0.013, 0.006, 0.021],
-    floorHaze: [0.022, 0.010, 0.032],
-    ribbonColor: [2.58, 1.92, 3.15],
-    textColor: '#f3e7ff',
-    textShadow: '0 1px 2px #000, 0 0 6px #d6a4ff, 0 0 18px #a15eff',
+    starBody: [3.50, 2.46, 1.48],
+    starCore: [9.8, 9.0, 8.1],
+    skyBase: [0.007, 0.003, 0.014],
+    skyGlow: [0.016, 0.007, 0.028],
+    floorHaze: [0.026, 0.012, 0.038],
+    ribbonColor: [2.72, 2.14, 2.58],
+    textColor: '#f6ebff',
+    textShadow: '0 1px 2px #000, 0 0 6px #d9a7ff, 0 0 18px #9f60ff',
     sparkColors: [
-      [3.2, 2.1, 4.2],
-      [3.8, 1.9, 3.3],
-      [4.1, 3.8, 4.5],
+      [3.6, 2.6, 1.7],
+      [3.1, 2.0, 4.2],
+      [4.1, 3.7, 4.4],
     ],
   },
 };
 
-export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNebula'];
+export const THEME_ORDER = ['violetNebula', 'pinkGold', 'auroraIce', 'classicEmerald'];
 
 export const QUALITY_PRESETS = {
   low: {
