@@ -1365,21 +1365,17 @@ a.tool-btn {
   align-items: center;
   justify-content: center;
   padding: 18px 16px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
 }
 
-.card-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: transparent;
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
-  transition: background 0.48s ease, backdrop-filter 0.48s ease;
+.intro-poetry.is-open-stage.is-orbiting {
+  cursor: grabbing;
 }
 
 .intro-poetry.is-open-stage .card-backdrop {
-  pointer-events: auto;
+  pointer-events: none;
   background: radial-gradient(circle at 50% 48%, rgba(22, 11, 38, 0.34), rgba(7, 3, 15, 0.66));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -1422,8 +1418,20 @@ a.tool-btn {
   transform: translateY(-10px) rotateX(calc(3deg + var(--tilt-x))) rotateY(calc(-9deg + var(--tilt-y))) rotateZ(0deg) scale(1.045);
 }
 
-.greeting-card.is-open .docked-card-wrap {
+.greeting-card.is-open .docked-card-wrap,
+.greeting-card.is-closing .docked-card-wrap {
   display: none;
+}
+
+.card-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: transparent;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: background 0.48s ease, backdrop-filter 0.48s ease;
 }
 
 @keyframes card-dock-float {
@@ -1673,6 +1681,7 @@ a.tool-btn {
   margin-top: 3px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
@@ -1682,6 +1691,7 @@ a.tool-btn {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .card-cover-seal-mini {
@@ -1702,10 +1712,23 @@ a.tool-btn {
   max-width: 980px;
   pointer-events: none;
   user-select: none;
+  opacity: 1;
+  transition: opacity 0.38s ease;
 }
 
-.greeting-card.is-open .popup-showcase {
+.greeting-card.is-open .popup-showcase,
+.greeting-card.is-closing .popup-showcase {
   display: flex;
+}
+
+.greeting-card.is-preopen .popup-showcase {
+  opacity: 0;
+}
+
+.greeting-card.is-closing .popup-showcase {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.34s ease 0.24s;
 }
 
 .showcase-header {
@@ -1718,6 +1741,14 @@ a.tool-btn {
   text-align: center;
   padding: 0 12px;
   pointer-events: none;
+  transition: opacity 0.42s ease 0.35s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+}
+
+.greeting-card.is-preopen .showcase-header,
+.greeting-card.is-closing .showcase-header {
+  opacity: 0;
+  transform: translateY(10px);
+  transition-delay: 0s;
 }
 
 .showcase-kicker {
@@ -1750,11 +1781,14 @@ a.tool-btn {
   overflow: visible;
 }
 
-.popup-book-viewport:active {
+.popup-book-viewport:active,
+.intro-poetry.is-open-stage.is-orbiting .popup-book-viewport {
   cursor: grabbing;
 }
 
 .popup-book-rig {
+  --rig-shift-x: 0px;
+  --rig-shift-y: 62px;
   position: relative;
   width: 680px;
   height: 386px;
@@ -1762,16 +1796,36 @@ a.tool-btn {
   transform-style: preserve-3d;
   overflow: visible;
   transform:
-    translateY(62px)
+    translate(var(--rig-shift-x), var(--rig-shift-y))
     scale(var(--book-scale, 1))
     rotateX(var(--book-pitch, 44deg))
     rotateY(var(--book-yaw, -13deg))
     rotateZ(-3deg);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.popup-book-rig.is-interactive,
 .popup-book-rig.is-dragging {
   transition: none;
+}
+
+.greeting-card.is-preopen .popup-book-rig {
+  transform:
+    translate(120px, 150px)
+    scale(calc(var(--book-scale, 1) * 0.42))
+    rotateX(16deg)
+    rotateY(-24deg)
+    rotateZ(4deg);
+}
+
+.greeting-card.is-closing .popup-book-rig {
+  transform:
+    translate(108px, 134px)
+    scale(calc(var(--book-scale, 1) * 0.48))
+    rotateX(18deg)
+    rotateY(-20deg)
+    rotateZ(3deg);
+  transition: transform 0.5s cubic-bezier(0.55, 0.05, 0.68, 0.19) 0.12s;
 }
 
 .popup-table-shadow {
@@ -1788,7 +1842,7 @@ a.tool-btn {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 340px 340px;
   transform-style: preserve-3d;
   overflow: visible;
 }
@@ -1796,11 +1850,68 @@ a.tool-btn {
 /* 左右棉纸书页 */
 .book-page {
   position: relative;
-  width: 340px;
-  height: 386px;
+  width: 100%;
+  height: 100%;
   transform-style: preserve-3d;
   overflow: visible;
   color: #2f193d;
+}
+
+/* 左页作为绕中缝真实 3D 翻开的硬壳前封面 */
+.book-page-left {
+  transform-origin: right center;
+  transform: rotateY(0deg);
+  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1) 0.24s;
+  z-index: 4;
+}
+
+.greeting-card.is-preopen .book-page-left {
+  transform: rotateY(178deg);
+  transition: none;
+}
+
+.greeting-card.is-closing .book-page-left {
+  transform: rotateY(178deg);
+  transition: transform 0.44s cubic-bezier(0.55, 0.05, 0.68, 0.19) 0.10s;
+}
+
+/* 左页外背面：翻开前朝向用户的精装封面 */
+.book-cover-backface {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 20px 18px 18px;
+  text-align: center;
+  border-radius: 5px 14px 14px 5px;
+  border: 1px solid rgba(204, 166, 98, 0.78);
+  background: linear-gradient(156deg, #fdfaf2 0%, #f5ecdc 58%, #ecdfc5 100%);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transform: rotateY(180deg) translateZ(1.6px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.book-cover-backface .card-cover-to {
+  font-size: 26px;
+}
+
+.book-cover-backface .card-cover-kicker {
+  font-size: 10px;
+}
+
+.page-surface-front {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
 }
 
 .page-paper-tex {
@@ -1968,12 +2079,14 @@ a.tool-btn {
   left: 50%;
   transform-origin: center bottom;
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   pointer-events: none;
   opacity: 0;
   transform: translateX(-50%) translateZ(1px) rotateX(0deg);
   transition:
-    transform 0.88s cubic-bezier(0.22, 1.24, 0.36, 1),
-    opacity 0.42s ease;
+    transform 0.82s cubic-bezier(0.22, 1.32, 0.36, 1),
+    opacity 0.34s ease;
 }
 
 .standup-svg {
@@ -1988,13 +2101,25 @@ a.tool-btn {
   opacity: 1;
 }
 
+.greeting-card.is-preopen .standup {
+  opacity: 0;
+  transform: translateX(-50%) translateZ(1px) rotateX(0deg);
+  transition: none;
+}
+
+.greeting-card.is-closing .standup {
+  opacity: 0;
+  transform: translateX(-50%) translateZ(1px) rotateX(0deg);
+  transition: transform 0.22s ease-in, opacity 0.18s ease;
+}
+
 .standup-back-arch {
   bottom: 61%;
   width: 218px;
 }
 
 .greeting-card.is-open .standup-back-arch {
-  transition-delay: 0.08s;
+  transition-delay: 0.56s;
   transform: translateX(-50%) translateZ(1px) rotateX(-56deg);
 }
 
@@ -2004,7 +2129,7 @@ a.tool-btn {
 }
 
 .greeting-card.is-open .standup-arch-mid {
-  transition-delay: 0.18s;
+  transition-delay: 0.70s;
   transform: translateX(-50%) translateZ(1px) rotateX(-63deg);
 }
 
@@ -2014,7 +2139,7 @@ a.tool-btn {
 }
 
 .greeting-card.is-open .standup-arch-front {
-  transition-delay: 0.28s;
+  transition-delay: 0.84s;
   transform: translateX(-50%) translateZ(1px) rotateX(-67deg);
 }
 
@@ -2045,7 +2170,7 @@ a.tool-btn {
 }
 
 .greeting-card.is-open .standup-tree {
-  transition-delay: 0.38s;
+  transition-delay: 0.98s;
   transform: translateX(-50%) translateZ(1.4px) rotateX(-68deg);
 }
 
@@ -2056,7 +2181,7 @@ a.tool-btn {
 }
 
 .greeting-card.is-open .standup-ornament-left {
-  transition-delay: 0.46s;
+  transition-delay: 1.12s;
   transform: translateX(-50%) translateZ(1.2px) rotateX(-70deg);
 }
 
@@ -2067,8 +2192,24 @@ a.tool-btn {
 }
 
 .greeting-card.is-open .standup-gift-right {
-  transition-delay: 0.52s;
+  transition-delay: 1.18s;
   transform: translateX(-50%) translateZ(1.2px) rotateX(-70deg);
+}
+
+.greeting-card.is-preopen .standup-back-arch,
+.greeting-card.is-preopen .standup-arch-mid,
+.greeting-card.is-preopen .standup-arch-front,
+.greeting-card.is-preopen .standup-tree,
+.greeting-card.is-preopen .standup-ornament-left,
+.greeting-card.is-preopen .standup-gift-right,
+.greeting-card.is-closing .standup-back-arch,
+.greeting-card.is-closing .standup-arch-mid,
+.greeting-card.is-closing .standup-arch-front,
+.greeting-card.is-closing .standup-tree,
+.greeting-card.is-closing .standup-ornament-left,
+.greeting-card.is-closing .standup-gift-right {
+  transition-delay: 0s;
+  transform: translateX(-50%) translateZ(1px) rotateX(0deg);
 }
 
 /* 右侧祝福棉纸页 */
@@ -2090,8 +2231,12 @@ a.tool-btn {
   text-align: left;
   cursor: pointer;
   padding: 4px 2px 8px;
-  touch-action: pan-y;
+  touch-action: none;
   transform: translateZ(1.2px);
+}
+
+.poetry-letter.is-scrollable {
+  touch-action: pan-y;
 }
 
 .poetry-to {
@@ -2164,6 +2309,14 @@ a.tool-btn {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   pointer-events: auto;
+  transition: opacity 0.4s ease 0.42s, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.42s;
+}
+
+.greeting-card.is-preopen .showcase-actions,
+.greeting-card.is-closing .showcase-actions {
+  opacity: 0;
+  transform: translateY(14px);
+  transition-delay: 0s;
 }
 
 .card-close-x {
@@ -2349,12 +2502,7 @@ a.tool-btn {
   }
 
   .popup-book-rig {
-    transform:
-      translateY(48px)
-      scale(var(--book-scale, 0.72))
-      rotateX(var(--book-pitch, 44deg))
-      rotateY(var(--book-yaw, -13deg))
-      rotateZ(-3deg);
+    --rig-shift-y: 48px;
   }
 
   .popup-book-viewport {
@@ -2364,31 +2512,73 @@ a.tool-btn {
 
 @media (max-width: 539px) {
   .greeting-card {
-    --book-scale: 0.49;
+    --book-scale: 0.56;
   }
 
   .popup-book-rig {
-    transform:
-      translateY(30px)
-      scale(var(--book-scale, 0.49))
-      rotateX(var(--book-pitch, 42deg))
-      rotateY(var(--book-yaw, -10deg))
-      rotateZ(-2.5deg);
+    --rig-shift-x: 0px;
+    --rig-shift-y: 34px;
+    width: 616px;
+    height: 422px;
+  }
+
+  .open-book-spread {
+    grid-template-columns: 292px 324px;
   }
 
   .popup-book-viewport {
-    height: 296px;
-    perspective: 1120px;
+    height: 340px;
+    perspective: 1180px;
+  }
+
+  .standup-back-arch {
+    bottom: 60%;
+    width: 204px;
+  }
+
+  .standup-arch-mid {
+    bottom: 46%;
+    width: 196px;
+  }
+
+  .standup-arch-front {
+    bottom: 31%;
+    width: 178px;
+  }
+
+  .standup-tree {
+    bottom: 16%;
+    width: 152px;
+  }
+
+  .standup-ornament-left {
+    left: 17%;
+    width: 40px;
+  }
+
+  .standup-gift-right {
+    left: 83%;
+    width: 48px;
+  }
+
+  .book-page-right {
+    padding: 22px 14px 18px 16px;
   }
 
   .poetry-to {
-    font-size: 22px;
+    font-size: 25px;
+    margin-bottom: 10px;
   }
 
   .poetry-lines {
-    font-size: 18px;
-    letter-spacing: 0.02em;
-    line-height: 1.78;
+    font-size: 20.5px;
+    letter-spacing: 0.01em;
+    line-height: 1.92;
+  }
+
+  .poetry-sender {
+    font-size: 21px;
+    margin-top: 16px;
   }
 
   .showcase-actions {
@@ -2405,21 +2595,17 @@ a.tool-btn {
 
 @media (max-width: 400px) {
   .greeting-card {
-    --book-scale: 0.44;
+    --book-scale: 0.51;
   }
 
   .popup-book-rig {
-    transform:
-      translate(-4px, 26px)
-      scale(var(--book-scale, 0.44))
-      rotateX(var(--book-pitch, 42deg))
-      rotateY(var(--book-yaw, -10deg))
-      rotateZ(-2.5deg);
+    --rig-shift-x: -4px;
+    --rig-shift-y: 28px;
   }
 
   .popup-book-viewport {
-    height: 274px;
-    perspective: 1080px;
+    height: 316px;
+    perspective: 1120px;
   }
 }
 
@@ -2429,6 +2615,10 @@ a.tool-btn {
   }
 
   .popup-book-rig,
+  .book-page-left,
+  .popup-showcase,
+  .showcase-header,
+  .showcase-actions,
   .standup {
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;

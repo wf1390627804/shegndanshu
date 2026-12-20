@@ -131,7 +131,7 @@
             <div id="card-cover-to" class="card-cover-to">TO: 亲爱的你</div>
             <div class="card-cover-cta">
               <span class="card-cover-seal-mini" aria-hidden="true">✦</span>
-              <span>轻点翻开立体贺卡</span>
+              <span>轻点翻开贺卡</span>
             </div>
           </div>
         </button>
@@ -141,7 +141,7 @@
       <div class="popup-showcase" role="dialog" aria-modal="false" aria-label="3D 立体冬日祝福贺卡">
         <div class="showcase-header">
           <span class="showcase-kicker">— A LITTLE WORLD, JUST FOR YOU —</span>
-          <span class="showcase-tip">按住拖拽或移动鼠标，环视 3D 立体纸雕</span>
+          <span id="showcase-tip" class="showcase-tip">滑动任意处环视 3D 纸雕 · 双击复位</span>
         </div>
 
         <div id="popup-book-viewport" class="popup-book-viewport">
@@ -149,22 +149,42 @@
             <div class="popup-table-shadow" aria-hidden="true"></div>
 
             <div class="open-book-spread">
-              <!-- 左页底座（真实平铺在桌面上的棉纸地板，立体拱门与水彩树从此垂直立起） -->
+              <!-- 左页底座（同时作为绕中缝真实 3D 翻开的前封面硬壳书页） -->
               <div class="book-page book-page-left" aria-hidden="true">
-                <div class="page-paper-tex">
-                  <img class="paper-bg-img" src="./images/popup-paper-bg.jpg" alt="" />
+                <!-- 翻开前朝外的硬壳封面背面 -->
+                <div class="book-cover-backface">
+                  <div class="card-paper-grain"></div>
+                  <div class="card-gold-border"></div>
+                  <div class="card-cover-spine-crease"></div>
+                  <div class="card-cover-ribbon-tab"></div>
+                  <div class="card-cover-art">
+                    <img class="paper-bg-img" src="./images/popup-paper-bg.jpg" alt="" />
+                    <img class="card-cover-tree-thumb" src="./images/popup-tree.png" alt="" />
+                    <div class="card-cover-arch-frame"></div>
+                  </div>
+                  <div class="card-cover-caption">
+                    <div class="card-cover-kicker">MERRY CHRISTMAS</div>
+                    <div id="book-cover-to" class="card-cover-to">TO: 亲爱的你</div>
+                  </div>
                 </div>
-                <div class="page-edge-left"></div>
-                <div class="page-edge-bottom"></div>
-                <div class="page-spine-crease-left"></div>
-                <!-- 投射在左页纸面上的柔和纸雕地面阴影 -->
-                <div class="floor-shadow floor-shadow-arch"></div>
-                <div class="floor-shadow floor-shadow-tree"></div>
-                <!-- 真实纸折插槽线 -->
-                <div class="floor-slot floor-slot-1"></div>
-                <div class="floor-slot floor-slot-2"></div>
-                <div class="floor-slot floor-slot-3"></div>
-                <div class="floor-brand-mark">PAPER LETTER · WINTER</div>
+
+                <!-- 翻开后朝内的左页棉纸地板表面 -->
+                <div class="page-surface-front">
+                  <div class="page-paper-tex">
+                    <img class="paper-bg-img" src="./images/popup-paper-bg.jpg" alt="" />
+                  </div>
+                  <div class="page-edge-left"></div>
+                  <div class="page-edge-bottom"></div>
+                  <div class="page-spine-crease-left"></div>
+                  <!-- 投射在左页纸面上的柔和纸雕地面阴影 -->
+                  <div class="floor-shadow floor-shadow-arch"></div>
+                  <div class="floor-shadow floor-shadow-tree"></div>
+                  <!-- 真实纸折插槽线 -->
+                  <div class="floor-slot floor-slot-1"></div>
+                  <div class="floor-slot floor-slot-2"></div>
+                  <div class="floor-slot floor-slot-3"></div>
+                  <div class="floor-brand-mark">PAPER LETTER · WINTER</div>
+                </div>
 
                 <!-- 立体层 1：后排镂空蕾丝花边大拱门背景板（垂直立起） -->
                 <div class="standup standup-back-arch">
