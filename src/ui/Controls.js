@@ -85,6 +85,18 @@ export class Controls {
     this.btnCardToggleLabel = document.getElementById('btn-card-toggle-label');
     this.btnToolbarCard = document.getElementById('btn-toolbar-card');
     this.greetingCard = document.getElementById('greeting-card');
+    this.popupBookViewport = document.getElementById('popup-book-viewport');
+    this.popupBookRig = document.getElementById('popup-book-rig');
+    this._bookBasePitch = 44;
+    this._bookBaseYaw = -13;
+    this._bookPitch = this._bookBasePitch;
+    this._bookYaw = this._bookBaseYaw;
+    this._bookDragging = false;
+    this._bookDragPointerId = null;
+    this._bookDragStartX = 0;
+    this._bookDragStartY = 0;
+    this._bookDragStartPitch = this._bookBasePitch;
+    this._bookDragStartYaw = this._bookBaseYaw;
     this.cardCover = document.getElementById('card-cover');
     this.cardCoverTo = document.getElementById('card-cover-to');
     this.poetryLetter = document.getElementById('poetry-letter');
@@ -314,6 +326,7 @@ export class Controls {
     this.introPoetry.classList.remove('is-visible', 'is-fading', 'is-open-stage');
     this.introPoetry.setAttribute('aria-hidden', 'true');
     this.greetingCard?.classList.remove('is-open');
+    this._resetCardParallax();
     if (this.poetryToEl) this.poetryToEl.textContent = '';
     if (this.poetryLinesEl) this.poetryLinesEl.innerHTML = '';
     if (this.poetrySenderEl) {
@@ -344,6 +357,29 @@ export class Controls {
       this.btnToolbarCard?.classList.remove('hidden');
     }
     this._syncCardReopenButton();
+  }
+
+  _applyBookPose(pitch, yaw) {
+    const style = this.greetingCard?.style;
+    if (!style?.setProperty) return;
+    const clampedPitch = Math.max(12, Math.min(62, pitch));
+    const clampedYaw = Math.max(-44, Math.min(42, yaw));
+    style.setProperty('--book-pitch', `${clampedPitch.toFixed(2)}deg`);
+    style.setProperty('--book-yaw', `${clampedYaw.toFixed(2)}deg`);
+  }
+
+  _resetCardParallax() {
+    this._bookDragging = false;
+    this._bookDragPointerId = null;
+    this.popupBookRig?.classList.remove('is-dragging');
+    this._bookPitch = this._bookBasePitch;
+    this._bookYaw = this._bookBaseYaw;
+    const style = this.greetingCard?.style;
+    if (!style?.setProperty) return;
+    style.setProperty('--tilt-x', '0deg');
+    style.setProperty('--tilt-y', '0deg');
+    style.setProperty('--book-pitch', `${this._bookBasePitch}deg`);
+    style.setProperty('--book-yaw', `${this._bookBaseYaw}deg`);
   }
 
   _syncCardReopenButton() {
@@ -423,6 +459,7 @@ export class Controls {
       // 合上贺卡并安静放回圣诞树旁，等待再次点击
       this.cardState = 'closed';
       this.greetingCard?.classList.remove('is-open');
+      this._resetCardParallax();
       this.introPoetry.classList.remove('is-open-stage', 'is-fading', 'hidden');
       this.introPoetry.classList.add('is-docked', 'is-visible');
       this.introPoetry.setAttribute('aria-hidden', 'false');
@@ -1099,9 +1136,74 @@ export class Controls {
       this.greetingCard.style.setProperty('--sheen-y', `${(ny * 100).toFixed(1)}%`);
     });
     this.cardCover?.addEventListener('pointerleave', () => {
-      if (!this.greetingCard) return;
-      this.greetingCard.style.setProperty('--tilt-x', '0deg');
-      this.greetingCard.style.setProperty('--tilt-y', '0deg');
+      this._resetCardParallax();
+    });
+    const endBookDrag = (e) => {
+      if (!this._bookDragging) return;
+      if (e && this._bookDragPointerId !== null && e.pointerId !== this._bookDragPointerId) return;
+      const pointerId = this._bookDragPointerId;
+      this._bookDragging = false;
+      this._bookDragPointerId = null;
+      this.popupBookRig?.classList.remove('is-dragging');
+      if (pointerId !== null) {
+        try {
+          this.popupBookViewport?.releasePointerCapture?.(pointerId);
+        } catch {
+          // ignore if capture already released
+        }
+      }
+    };
+    this.popupBookViewport?.addEventListener('pointerdown', (e) => {
+      if (this.cardState !== 'open') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target?.closest?.('#poetry-letter, button')) return;
+      e.stopPropagation();
+      this._bookDragging = true;
+      this._bookDragPointerId = e.pointerId ?? null;
+      this._bookDragStartX = e.clientX;
+      this._bookDragStartY = e.clientY;
+      this._bookDragStartPitch = this._bookPitch;
+      this._bookDragStartYaw = this._bookYaw;
+      this.popupBookRig?.classList.add('is-dragging');
+      if (e.pointerId !== undefined) {
+        try {
+          this.popupBookViewport.setPointerCapture?.(e.pointerId);
+        } catch {
+          // ignore unsupported pointer capture
+        }
+      }
+    });
+    this.popupBookViewport?.addEventListener('pointermove', (e) => {
+      if (!this._bookDragging) return;
+      if (this._bookDragPointerId !== null && e.pointerId !== this._bookDragPointerId) return;
+      e.stopPropagation();
+      const dx = e.clientX - this._bookDragStartX;
+      const dy = e.clientY - this._bookDragStartY;
+      this._bookYaw = Math.max(-44, Math.min(42, this._bookDragStartYaw + dx * 0.22));
+      this._bookPitch = Math.max(12, Math.min(62, this._bookDragStartPitch + dy * 0.18));
+      this._applyBookPose(this._bookPitch, this._bookYaw);
+    });
+    this.popupBookViewport?.addEventListener('pointerup', endBookDrag);
+    this.popupBookViewport?.addEventListener('pointercancel', endBookDrag);
+    this.introPoetry?.addEventListener('pointermove', (e) => {
+      if (!this.greetingCard || this.cardState !== 'open' || this._bookDragging || e.pointerType === 'touch') return;
+      const vw = Math.max(1, window.innerWidth || 1280);
+      const vh = Math.max(1, window.innerHeight || 800);
+      const nx = Math.max(0, Math.min(1, e.clientX / vw));
+      const ny = Math.max(0, Math.min(1, e.clientY / vh));
+      const px = (nx - 0.5) * 2;
+      const py = (ny - 0.5) * 2;
+      this._applyBookPose(this._bookPitch - py * 6.5, this._bookYaw + px * 11);
+    });
+    this.introPoetry?.addEventListener('pointerleave', () => {
+      if (this.cardState === 'open') {
+        this._bookDragging = false;
+        this._bookDragPointerId = null;
+        this.popupBookRig?.classList.remove('is-dragging');
+        this._applyBookPose(this._bookPitch, this._bookYaw);
+      } else {
+        this._resetCardParallax();
+      }
     });
 
     this.btnCardClose?.addEventListener('click', () => this.closeGreetingCard());

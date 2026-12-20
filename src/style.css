@@ -1345,11 +1345,11 @@ a.tool-btn {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 24px clamp(26px, calc(6.5 * var(--view-w)), 110px) clamp(50px, calc(9.5 * var(--view-h)), 108px);
+  padding: 24px clamp(28px, calc(6.2 * var(--view-w)), 108px) clamp(52px, calc(9.5 * var(--view-h)), 106px);
   pointer-events: none;
   user-select: none;
   opacity: 0;
-  transition: opacity 0.55s ease;
+  transition: opacity 0.5s ease;
 }
 
 .intro-poetry.is-visible {
@@ -1358,13 +1358,13 @@ a.tool-btn {
 
 .intro-poetry.is-fading {
   opacity: 0;
-  transition-duration: 0.32s;
+  transition-duration: 0.3s;
 }
 
 .intro-poetry.is-open-stage {
   align-items: center;
-  justify-content: flex-end;
-  padding: 64px clamp(24px, calc(5.5 * var(--view-w)), 88px) 48px;
+  justify-content: center;
+  padding: 18px 16px;
 }
 
 .card-backdrop {
@@ -1373,11 +1373,16 @@ a.tool-btn {
   z-index: 0;
   pointer-events: none;
   background: transparent;
-  transition: background 0.35s ease;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: background 0.48s ease, backdrop-filter 0.48s ease;
 }
 
 .intro-poetry.is-open-stage .card-backdrop {
   pointer-events: auto;
+  background: radial-gradient(circle at 50% 48%, rgba(22, 11, 38, 0.34), rgba(7, 3, 15, 0.66));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .greeting-card {
@@ -1385,47 +1390,127 @@ a.tool-btn {
   --tilt-y: 0deg;
   --sheen-x: 50%;
   --sheen-y: 50%;
+  --card-depth: 11px;
+  --book-pitch: 44deg;
+  --book-yaw: -13deg;
+  --book-scale: 1;
   position: relative;
   z-index: 1;
-  width: clamp(154px, calc(13 * var(--view-w)), 186px);
-  perspective: 1200px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ===========================
+   状态 1：停靠在圣诞树旁的精装小立体贺卡
+   =========================== */
+.docked-card-wrap {
+  --page-w: clamp(154px, calc(13.2 * var(--view-w)), 184px);
+  --page-h: clamp(234px, calc(20.2 * var(--view-w)), 278px);
+  position: relative;
+  width: var(--page-w);
+  height: var(--page-h);
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  overflow: visible;
+  transform: rotateX(calc(5deg + var(--tilt-x))) rotateY(calc(-18deg + var(--tilt-y))) rotateZ(-3deg);
+  animation: card-dock-float 4.4s ease-in-out infinite;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.greeting-card:not(.is-open):hover .docked-card-wrap {
+  animation-play-state: paused;
+  transform: translateY(-10px) rotateX(calc(3deg + var(--tilt-x))) rotateY(calc(-9deg + var(--tilt-y))) rotateZ(0deg) scale(1.045);
+}
+
+.greeting-card.is-open .docked-card-wrap {
+  display: none;
+}
+
+@keyframes card-dock-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+.docked-back-board {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 15px 15px 5px;
+  background: linear-gradient(155deg, #d7c3a3 0%, #8f7454 100%);
+  transform: translateZ(calc(var(--card-depth) * -1));
+  box-shadow: 0 28px 54px rgba(0, 0, 0, 0.72), 0 0 38px rgba(244, 211, 140, 0.2);
   pointer-events: none;
 }
 
-.greeting-card.is-open {
-  width: clamp(336px, calc(29 * var(--view-w)), 424px);
-  max-width: calc(100vw - 32px);
+.docked-spine-edge {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: var(--card-depth);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #b58438 0%, #f5d896 28%, #9b6e28 62%, #e6be72 100%);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  box-shadow: inset 0 0 4px rgba(58, 30, 8, 0.45);
+  pointer-events: none;
+}
+
+.docked-thickness-right {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 0;
+  width: var(--card-depth);
+  background: repeating-linear-gradient(90deg, #f6ecda 0px, #e3cea9 1.6px, #fbf4e8 3.2px);
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  box-shadow: inset 0 0 5px rgba(82, 48, 22, 0.22);
+  pointer-events: none;
+}
+
+.docked-thickness-bottom {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: var(--card-depth);
+  background: repeating-linear-gradient(180deg, #f3e6cf 0px, #dcc298 1.6px, #faf2e3 3.2px);
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+  box-shadow: inset 0 0 5px rgba(82, 48, 22, 0.26);
+  pointer-events: none;
 }
 
 .card-face {
   position: relative;
   width: 100%;
-  border-radius: 16px;
-  border: 1px solid rgba(212, 168, 92, 0.65);
-  background: linear-gradient(156deg, #fdf8ef 0%, #f5ead7 56%, #ebd9bb 100%);
+  height: 100%;
+  border-radius: 5px 16px 16px 5px;
+  border: 1px solid rgba(204, 166, 98, 0.72);
+  background: linear-gradient(156deg, #fdfaf2 0%, #f5ecdc 58%, #ecdfc5 100%);
   color: #321a42;
-  overflow: hidden;
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.58),
-    0 0 28px rgba(244, 211, 140, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 18px 42px rgba(0, 0, 0, 0.54),
+    0 0 26px rgba(244, 211, 140, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .card-paper-grain {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background-image:
-    radial-gradient(rgba(128, 94, 48, 0.055) 0.75px, transparent 0.75px),
-    radial-gradient(rgba(82, 46, 110, 0.04) 0.75px, transparent 0.75px);
-  background-size: 14px 14px, 19px 19px;
+    radial-gradient(rgba(128, 94, 48, 0.05) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(82, 46, 110, 0.035) 0.75px, transparent 0.75px);
+  background-size: 13px 13px, 19px 19px;
   background-position: 0 0, 7px 9px;
   pointer-events: none;
 }
 
 .card-gold-border {
   position: absolute;
-  inset: 7px;
-  border-radius: 10px;
+  inset: 8px;
+  border-radius: 4px 11px 11px 4px;
   border: 1px solid rgba(186, 139, 63, 0.45);
   pointer-events: none;
 }
@@ -1434,25 +1519,50 @@ a.tool-btn {
   content: "";
   position: absolute;
   inset: 3px;
-  border-radius: 7px;
+  border-radius: 2px 8px 8px 2px;
   border: 1px solid rgba(186, 139, 63, 0.18);
 }
 
-/* 静置在圣诞树旁的艺术封面卡片 */
 .card-cover-face {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  justify-content: space-between;
   gap: 8px;
-  padding: 12px 12px 13px;
+  padding: 13px 13px 12px;
   text-align: center;
   cursor: pointer;
   pointer-events: auto;
   font-family: inherit;
-  transform-origin: center bottom;
-  transform: rotate(-3.5deg) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  animation: card-dock-float 4.2s ease-in-out infinite;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.25s ease;
+  overflow: hidden;
+  transform: translateZ(1.2px);
+  transition: box-shadow 0.32s ease, border-color 0.25s ease;
+}
+
+.card-cover-spine-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(164, 114, 42, 0.12), rgba(164, 114, 42, 0.42), rgba(164, 114, 42, 0.12));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-cover-ribbon-tab {
+  position: absolute;
+  top: 18px;
+  right: -3px;
+  width: 13px;
+  height: 34px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(180deg, #b83a5e 0%, #8e2445 100%);
+  box-shadow: -2px 2px 6px rgba(48, 12, 24, 0.35), inset 0 1px 0 rgba(255, 224, 180, 0.38);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .card-cover-face::after {
@@ -1465,56 +1575,86 @@ a.tool-btn {
   transition: opacity 0.25s ease;
 }
 
-.card-cover-face:hover {
-  animation-play-state: paused;
-  transform: translateY(-9px) rotate(0deg) scale(1.04) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  border-color: #ebc57a;
-  box-shadow:
-    0 24px 50px rgba(0, 0, 0, 0.68),
-    0 0 36px rgba(244, 211, 140, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-}
-
-.card-cover-face:hover::after {
+.greeting-card:not(.is-open):hover .card-cover-face::after {
   opacity: 1;
 }
 
-@keyframes card-dock-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -5px; }
+.greeting-card:not(.is-open):hover .card-cover-face {
+  border-color: #ebc57a;
+  box-shadow:
+    0 24px 50px rgba(0, 0, 0, 0.66),
+    0 0 36px rgba(244, 211, 140, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
-.greeting-card.is-open .card-cover-face {
-  display: none;
+.paper-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .card-cover-art {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 220 / 190;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px 6px;
+  border-radius: 999px 999px 10px 10px;
   overflow: hidden;
-  border-radius: 8px;
+  background: linear-gradient(180deg, #faf4e8 0%, #efe2cd 100%);
+  box-shadow: inset 0 1px 8px rgba(132, 98, 56, 0.14);
 }
 
-.card-art-svg {
-  display: block;
-  width: 100%;
+.card-cover-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 252, 244, 0.22), rgba(244, 232, 214, 0.14));
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card-cover-tree-thumb {
+  position: relative;
+  z-index: 1;
+  max-width: 92%;
+  max-height: 100%;
+  width: auto;
   height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(66, 48, 30, 0.2));
+}
+
+.card-cover-arch-frame {
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px 999px 7px 7px;
+  border: 1.2px solid rgba(193, 147, 74, 0.56);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .card-cover-caption {
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 2px 4px 1px;
+  gap: 2px;
+  padding: 2px 3px 0;
 }
 
 .card-cover-kicker {
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: #9b7031;
@@ -1523,7 +1663,7 @@ a.tool-btn {
 .card-cover-to {
   font-family: "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif;
   font-size: clamp(16px, 1.45vw, 20px);
-  line-height: 1.25;
+  line-height: 1.22;
   color: #351b47;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -1539,9 +1679,9 @@ a.tool-btn {
   border: 1px solid rgba(173, 125, 53, 0.36);
   background: linear-gradient(135deg, rgba(162, 52, 84, 0.1), rgba(204, 152, 68, 0.16));
   color: #7d364d;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .card-cover-seal-mini {
@@ -1549,108 +1689,427 @@ a.tool-btn {
   animation: poetry-blink 1.6s ease-in-out infinite;
 }
 
-/* 点击展开后的象牙白棉纸祝福内页 */
-.card-inside-face {
+/* ===========================
+   状态 2：展开后的真实 L 型桌面 3D 立体纸雕折卡
+   =========================== */
+.popup-showcase {
   display: none;
   flex-direction: column;
-  min-height: 392px;
-  max-height: min(78dvh, 560px);
-  padding: 24px 26px 20px;
-  border-radius: 20px;
-  pointer-events: auto;
-  box-shadow:
-    0 28px 70px rgba(0, 0, 0, 0.66),
-    0 0 44px rgba(244, 211, 140, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 980px;
+  pointer-events: none;
+  user-select: none;
 }
 
-.card-inside-face .card-gold-border {
-  inset: 10px;
-  border-radius: 13px;
-}
-
-.greeting-card.is-open .card-inside-face {
+.greeting-card.is-open .popup-showcase {
   display: flex;
-  animation: card-unfold-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes card-unfold-in {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.86) rotate(-2deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotate(0deg);
-  }
-}
-
-.card-inside-header {
+.showcase-header {
   position: relative;
-  z-index: 1;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.showcase-kicker {
+  font-size: clamp(10px, 1.1vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: #f3dfb6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+}
+
+.showcase-tip {
+  font-size: clamp(11px, 1.15vw, 12.5px);
+  color: rgba(247, 236, 218, 0.78);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
+  letter-spacing: 0.04em;
+}
+
+.popup-book-viewport {
+  position: relative;
+  width: min(96vw, 820px);
+  height: clamp(320px, 60vh, 520px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  padding-bottom: 9px;
-  border-bottom: 1px solid rgba(176, 132, 62, 0.24);
+  justify-content: center;
+  perspective: 1380px;
+  perspective-origin: 50% 42%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  overflow: visible;
 }
 
-.card-inside-tag {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: #9b7031;
+.popup-book-viewport:active {
+  cursor: grabbing;
 }
 
-.card-close-x {
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(154, 112, 48, 0.26);
-  border-radius: 50%;
-  background: rgba(154, 112, 48, 0.08);
-  color: #532c63;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
+.popup-book-rig {
+  position: relative;
+  width: 680px;
+  height: 386px;
+  flex: none;
+  transform-style: preserve-3d;
+  overflow: visible;
+  transform:
+    translateY(62px)
+    scale(var(--book-scale, 1))
+    rotateX(var(--book-pitch, 44deg))
+    rotateY(var(--book-yaw, -13deg))
+    rotateZ(-3deg);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.popup-book-rig.is-dragging {
+  transition: none;
+}
+
+.popup-table-shadow {
+  position: absolute;
+  inset: -14px -18px -22px -22px;
+  border-radius: 26px;
+  background: radial-gradient(ellipse at 50% 54%, rgba(6, 2, 14, 0.72) 0%, rgba(10, 4, 22, 0.38) 54%, transparent 76%);
+  transform: translateZ(-26px);
+  pointer-events: none;
+}
+
+.open-book-spread {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: grid;
-  place-items: center;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  grid-template-columns: 1fr 1fr;
+  transform-style: preserve-3d;
+  overflow: visible;
 }
 
-.card-close-x:hover {
-  background: rgba(83, 44, 99, 0.14);
-  border-color: rgba(83, 44, 99, 0.45);
-  color: #2f143f;
+/* 左右棉纸书页 */
+.book-page {
+  position: relative;
+  width: 340px;
+  height: 386px;
+  transform-style: preserve-3d;
+  overflow: visible;
+  color: #2f193d;
+}
+
+.page-paper-tex {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(155deg, #fdfaf2 0%, #f5ecdc 62%, #ebddc6 100%);
+  border: 1px solid rgba(196, 166, 120, 0.66);
+  pointer-events: none;
+  transform: translateZ(0px);
+}
+
+.page-paper-tex::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(255, 253, 247, 0.42) 0%, rgba(246, 238, 224, 0.28) 62%, rgba(235, 221, 198, 0.46) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.book-page-left .page-paper-tex {
+  border-radius: 12px 2px 2px 12px;
+  box-shadow: inset -14px 0 22px -12px rgba(74, 48, 24, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.book-page-right .page-paper-tex {
+  border-radius: 2px 12px 12px 2px;
+  box-shadow: inset 14px 0 22px -12px rgba(74, 48, 24, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* 立体书页厚度切边 */
+.page-edge-left,
+.page-edge-right,
+.page-edge-bottom {
+  position: absolute;
+  pointer-events: none;
+}
+
+.page-edge-left {
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 9px;
+  background: repeating-linear-gradient(90deg, #f3e6cf 0px, #d8be98 1.6px, #fbf3e5 3.2px);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.page-edge-right {
+  top: 2px;
+  bottom: 2px;
+  right: 0;
+  width: 9px;
+  background: repeating-linear-gradient(90deg, #f3e6cf 0px, #d8be98 1.6px, #fbf3e5 3.2px);
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+
+.page-edge-bottom {
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 9px;
+  background: repeating-linear-gradient(180deg, #eedfc4 0px, #ceb28a 1.6px, #f7ecda 3.2px);
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+}
+
+.page-spine-crease-left,
+.page-spine-crease-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  transform: translateZ(0.4px);
+}
+
+.page-spine-crease-left {
+  right: 0;
+  background: linear-gradient(-90deg, rgba(64, 38, 18, 0.24) 0%, rgba(64, 38, 18, 0.08) 42%, transparent 100%);
+}
+
+.page-spine-crease-right {
+  left: 0;
+  background: linear-gradient(90deg, rgba(64, 38, 18, 0.24) 0%, rgba(64, 38, 18, 0.08) 42%, transparent 100%);
+}
+
+.page-inner-hairline {
+  position: absolute;
+  inset: 12px 14px 12px 12px;
+  border-radius: 2px 9px 9px 2px;
+  border: 1px solid rgba(182, 138, 70, 0.28);
+  pointer-events: none;
+  transform: translateZ(0.6px);
+}
+
+/* 左页纸雕地板阴影与卡槽折痕 */
+.floor-shadow {
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  transform-origin: center center;
+  transform: translateX(-50%) translateZ(0.5px);
+}
+
+.floor-shadow-arch {
+  bottom: 42%;
+  width: 242px;
+  height: 112px;
+  background: radial-gradient(ellipse at 54% 48%, rgba(84, 62, 42, 0.22) 0%, rgba(108, 86, 62, 0.1) 52%, transparent 76%);
+}
+
+.floor-shadow-tree {
+  bottom: 13%;
+  width: 172px;
+  height: 68px;
+  background: radial-gradient(ellipse at 58% 52%, rgba(72, 54, 34, 0.28) 0%, rgba(96, 74, 48, 0.1) 56%, transparent 78%);
+}
+
+.floor-slot {
+  position: absolute;
+  left: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(112, 82, 52, 0.42) 16%, rgba(92, 66, 38, 0.48) 50%, rgba(112, 82, 52, 0.42) 84%, transparent 100%);
+  transform: translateX(-50%) translateZ(0.6px);
+  pointer-events: none;
+}
+
+.floor-slot-1 {
+  bottom: 47%;
+  width: 192px;
+}
+
+.floor-slot-2 {
+  bottom: 32%;
+  width: 174px;
+}
+
+.floor-slot-3 {
+  bottom: 18%;
+  width: 116px;
+}
+
+.floor-brand-mark {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: rgba(132, 102, 64, 0.62);
+  transform: translateZ(0.6px);
+  pointer-events: none;
+}
+
+/* 垂直立起的水彩纸雕层（绝不在 .standup 父链设置 overflow:hidden 或 filter） */
+.standup {
+  position: absolute;
+  left: 50%;
+  transform-origin: center bottom;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateZ(1px) rotateX(0deg);
+  transition:
+    transform 0.88s cubic-bezier(0.22, 1.24, 0.36, 1),
+    opacity 0.42s ease;
+}
+
+.standup-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 5px 8px rgba(68, 48, 28, 0.22));
+}
+
+.greeting-card.is-open .standup {
+  opacity: 1;
+}
+
+.standup-back-arch {
+  bottom: 61%;
+  width: 218px;
+}
+
+.greeting-card.is-open .standup-back-arch {
+  transition-delay: 0.08s;
+  transform: translateX(-50%) translateZ(1px) rotateX(-56deg);
+}
+
+.standup-arch-mid {
+  bottom: 47%;
+  width: 212px;
+}
+
+.greeting-card.is-open .standup-arch-mid {
+  transition-delay: 0.18s;
+  transform: translateX(-50%) translateZ(1px) rotateX(-63deg);
+}
+
+.standup-arch-front {
+  bottom: 32%;
+  width: 192px;
+}
+
+.greeting-card.is-open .standup-arch-front {
+  transition-delay: 0.28s;
+  transform: translateX(-50%) translateZ(1px) rotateX(-67deg);
+}
+
+.standup-tree {
+  bottom: 17%;
+  width: 158px;
+}
+
+.standup-tree-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 11px rgba(56, 40, 22, 0.28));
+}
+
+.standup-paper-tab {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 44px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #b8986c 0%, #9b7a4e 100%);
+  border: 1px solid rgba(112, 82, 46, 0.55);
+  box-shadow: 0 2px 5px rgba(58, 38, 18, 0.3);
+  transform-origin: center top;
+  transform: translateX(-50%) rotateX(70deg);
+}
+
+.greeting-card.is-open .standup-tree {
+  transition-delay: 0.38s;
+  transform: translateX(-50%) translateZ(1.4px) rotateX(-68deg);
+}
+
+.standup-ornament-left {
+  left: 19%;
+  bottom: 13%;
+  width: 44px;
+}
+
+.greeting-card.is-open .standup-ornament-left {
+  transition-delay: 0.46s;
+  transform: translateX(-50%) translateZ(1.2px) rotateX(-70deg);
+}
+
+.standup-gift-right {
+  left: 81%;
+  bottom: 12%;
+  width: 54px;
+}
+
+.greeting-card.is-open .standup-gift-right {
+  transition-delay: 0.52s;
+  transform: translateX(-50%) translateZ(1.2px) rotateX(-70deg);
+}
+
+/* 右侧祝福棉纸页 */
+.book-page-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 18px 20px 22px;
+  pointer-events: auto;
+  cursor: default;
 }
 
 .poetry-letter {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   flex: 1;
-  min-height: 205px;
+  min-height: 0;
   overflow-y: auto;
   text-align: left;
   cursor: pointer;
-  padding: 10px 4px 12px;
+  padding: 4px 2px 8px;
+  touch-action: pan-y;
+  transform: translateZ(1.2px);
 }
 
 .poetry-to {
   font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "STSong", "FangSong", "Noto Serif SC", Georgia, serif;
   font-style: normal;
   font-weight: 400;
-  font-size: clamp(22px, calc(1.95 * var(--view-w)), 28px);
+  font-size: 22px;
   color: #9c6b21;
-  margin-bottom: 12px;
-  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+  letter-spacing: 0.03em;
 }
 
 .poetry-lines {
   font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "STSong", "FangSong", "Noto Serif SC", Georgia, serif;
   font-weight: 400;
-  font-size: clamp(19px, calc(1.6 * var(--view-w)), 24px);
+  font-size: 18px;
   line-height: 1.84;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.03em;
   color: #2f193d;
 }
 
@@ -1658,9 +2117,9 @@ a.tool-btn {
   margin-top: 14px;
   text-align: right;
   font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "STSong", "FangSong", "Noto Serif SC", Georgia, serif;
-  font-size: clamp(18px, calc(1.5 * var(--view-w)), 23px);
+  font-size: 18px;
   color: #8f6020;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .intro-poetry.poetry-font-ready .poetry-to,
@@ -1670,26 +2129,62 @@ a.tool-btn {
 }
 
 .poetry-line {
-  min-height: 1.85em;
+  min-height: 1.78em;
 }
 
-.card-inside-footer {
+.page-signoff-mark {
   position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 12px;
+  z-index: 2;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid rgba(176, 132, 62, 0.24);
+  text-align: right;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: rgba(132, 102, 64, 0.68);
+  transform: translateZ(1px);
+  pointer-events: none;
 }
 
-.card-inside-footer-right {
+/* 置于立体贺卡外下方的清爽操作条 */
+.showcase-actions {
+  position: relative;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(18, 10, 30, 0.62);
+  border: 1px solid rgba(244, 211, 140, 0.28);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.card-close-x {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(244, 211, 140, 0.34);
+  border-radius: 50%;
+  background: rgba(255, 248, 232, 0.1);
+  color: #f6e7c8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.card-close-x:hover {
+  background: rgba(255, 248, 232, 0.22);
+  border-color: rgba(244, 211, 140, 0.68);
+  color: #fffaf0;
 }
 
 .card-btn {
@@ -1698,11 +2193,11 @@ a.tool-btn {
   justify-content: center;
   gap: 5px;
   min-height: 32px;
-  padding: 0 11px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 112, 48, 0.36);
-  background: rgba(255, 252, 245, 0.72);
-  color: #49275c;
+  border: 1px solid rgba(244, 211, 140, 0.32);
+  background: rgba(255, 248, 235, 0.12);
+  color: #f9eed7;
   font: 500 12px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
   cursor: pointer;
   white-space: nowrap;
@@ -1710,8 +2205,8 @@ a.tool-btn {
 }
 
 .card-btn:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(154, 112, 48, 0.65);
+  background: rgba(255, 248, 235, 0.22);
+  border-color: rgba(244, 211, 140, 0.62);
 }
 
 .card-btn:active {
@@ -1719,17 +2214,17 @@ a.tool-btn {
 }
 
 .card-btn-primary {
-  background: linear-gradient(135deg, #4b2468 0%, #2e1446 100%);
-  border-color: #c9994a;
+  background: linear-gradient(135deg, #5d2d80 0%, #361750 100%);
+  border-color: #d9aa5b;
   color: #fde9be;
-  padding: 0 13px;
-  box-shadow: 0 6px 16px rgba(47, 20, 70, 0.28);
+  padding: 0 15px;
+  box-shadow: 0 6px 16px rgba(47, 20, 70, 0.38);
 }
 
 .card-btn-primary:hover {
-  background: linear-gradient(135deg, #5c2d80 0%, #3a1a58 100%);
-  border-color: #e4ba6a;
-  box-shadow: 0 8px 20px rgba(47, 20, 70, 0.38);
+  background: linear-gradient(135deg, #703999 0%, #441f64 100%);
+  border-color: #f0ca7d;
+  box-shadow: 0 8px 20px rgba(47, 20, 70, 0.5);
 }
 
 .typing-cursor {
@@ -1792,18 +2287,26 @@ a.tool-btn {
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
+/* 等比缩放 L 型 3D 立体书：任何屏幕都不拍扁成竖排平面盒子 */
+@media (max-width: 1099px) {
+  .greeting-card {
+    --book-scale: 0.92;
+  }
+}
+
 @media (max-width: 1023px) {
   .intro-poetry {
     padding: 20px clamp(14px, 3vw, 28px) clamp(46px, 8vh, 72px);
   }
 
-  .greeting-card {
-    width: clamp(122px, 18.5vw, 152px);
+  .docked-card-wrap {
+    --page-w: clamp(132px, 19vw, 160px);
+    --page-h: clamp(202px, 29.5vw, 246px);
   }
 
   .card-cover-face {
     padding: 9px 9px 10px;
-    gap: 6px;
+    gap: 5px;
   }
 
   .card-cover-kicker {
@@ -1812,47 +2315,123 @@ a.tool-btn {
   }
 
   .card-cover-to {
-    font-size: 15px;
+    font-size: 14.5px;
   }
 
   .card-cover-cta {
     font-size: 9.5px;
     padding: 3px 8px;
   }
-
-  .intro-poetry.is-open-stage {
-    justify-content: center;
-    padding: 58px 16px 24px;
-  }
-
-  .intro-poetry.is-open-stage .card-backdrop {
-    background: rgba(8, 4, 18, 0.48);
-  }
-
-  .greeting-card.is-open {
-    width: min(88vw, 390px);
-  }
 }
 
-@media (max-width: 820px) {
-  .card-inside-face {
-    min-height: 340px;
-    padding: 20px 18px 16px;
+@media (max-width: 859px) {
+  .intro-poetry.is-open-stage {
+    padding: 14px 8px;
   }
 
-  .poetry-to {
-    margin-bottom: 10px;
+  .greeting-card {
+    --book-scale: 0.86;
   }
 
-  .poetry-lines {
-    font-size: clamp(19px, calc(4.8 * var(--view-w)), 23px);
-    line-height: 1.76;
-    letter-spacing: 0.07em;
+  .popup-book-viewport {
+    height: clamp(290px, 56vh, 470px);
   }
 
   .blessing-input,
   .blessing-textarea {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 699px) {
+  .greeting-card {
+    --book-scale: 0.72;
+  }
+
+  .popup-book-rig {
+    transform:
+      translateY(48px)
+      scale(var(--book-scale, 0.72))
+      rotateX(var(--book-pitch, 44deg))
+      rotateY(var(--book-yaw, -13deg))
+      rotateZ(-3deg);
+  }
+
+  .popup-book-viewport {
+    height: clamp(260px, 48vh, 400px);
+  }
+}
+
+@media (max-width: 539px) {
+  .greeting-card {
+    --book-scale: 0.49;
+  }
+
+  .popup-book-rig {
+    transform:
+      translateY(30px)
+      scale(var(--book-scale, 0.49))
+      rotateX(var(--book-pitch, 42deg))
+      rotateY(var(--book-yaw, -10deg))
+      rotateZ(-2.5deg);
+  }
+
+  .popup-book-viewport {
+    height: 296px;
+    perspective: 1120px;
+  }
+
+  .poetry-to {
+    font-size: 22px;
+  }
+
+  .poetry-lines {
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    line-height: 1.78;
+  }
+
+  .showcase-actions {
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .card-btn {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .greeting-card {
+    --book-scale: 0.44;
+  }
+
+  .popup-book-rig {
+    transform:
+      translate(-4px, 26px)
+      scale(var(--book-scale, 0.44))
+      rotateX(var(--book-pitch, 42deg))
+      rotateY(var(--book-yaw, -10deg))
+      rotateZ(-2.5deg);
+  }
+
+  .popup-book-viewport {
+    height: 274px;
+    perspective: 1080px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docked-card-wrap {
+    animation: none;
+  }
+
+  .popup-book-rig,
+  .standup {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 
